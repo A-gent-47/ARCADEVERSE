@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import {
   LogOut,
@@ -32,6 +32,37 @@ const CabinetPlayPovDynamic = dynamic(
   }
 );
 
+interface PovBoundaryProps {
+  children: ReactNode;
+  onError: () => void;
+}
+
+interface PovBoundaryState {
+  hasError: boolean;
+}
+
+class CabinetPovErrorBoundary extends Component<
+  PovBoundaryProps,
+  PovBoundaryState
+> {
+  state: PovBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): PovBoundaryState {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return null;
+    }
+    return this.props.children;
+  }
+}
+
 interface ArcadeCabinetModalProps {
   game: GameMetadata;
   autoFullscreen?: boolean;
@@ -59,7 +90,9 @@ export function ArcadeCabinetModal({
 }: ArcadeCabinetModalProps) {
   const modalRef = useRef<HTMLDivElement>(null);
   const screenOverlayRef = useRef<HTMLDivElement>(null);
+  const isMountedRef = useRef(true);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState(false);
+  const [povContextLost, setPovContextLost] = useState(false);
 
   const hydrated = useHydrated();
   const { supported: webglSupported } = useWebGLSupport();
@@ -69,7 +102,20 @@ export function ArcadeCabinetModal({
   const visualQuality = useSettingsStore((state) => state.visualQuality);
 
   const soundEnabled = hydrated ? masterSound : true;
-  const use25DFallback = !webglSupported || visualQuality === "low";
+  const use25DFallback =
+    !webglSupported || visualQuality === "low" || povContextLost;
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const handlePovContextLost = useCallback(() => {
+    if (!isMountedRef.current) return;
+    setPovContextLost(true);
+  }, []);
 
   const handleClose = useCallback(() => {
     soundService.playClick();
@@ -289,11 +335,14 @@ export function ArcadeCabinetModal({
         /* ==================== 3D FULLSCREEN POV ARCADE CABINET STAGE ==================== */
         <>
           <div className="absolute inset-0">
-            <CabinetPlayPovDynamic
-              game={game}
-              reducedMotion={reducedMotion}
-              onProjectionUpdate={handleProjectionUpdate}
-            />
+            <CabinetPovErrorBoundary onError={handlePovContextLost}>
+              <CabinetPlayPovDynamic
+                game={game}
+                reducedMotion={reducedMotion}
+                onProjectionUpdate={handleProjectionUpdate}
+                onContextLost={handlePovContextLost}
+              />
+            </CabinetPovErrorBoundary>
           </div>
 
           {/* Pixel-Locked Game Screen Projected Into the Recessed 3D Monitor Opening */}

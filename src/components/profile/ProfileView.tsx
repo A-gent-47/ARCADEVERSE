@@ -339,10 +339,10 @@ export function ProfileView() {
               </h2>
             </div>
             <Link
-              href="/lobby"
+              href="/"
               className="font-mono text-[11px] uppercase tracking-wider text-neon-cyan hover:underline"
             >
-              Browse Lobby
+              Return to Arcade Corridor
             </Link>
           </div>
 
@@ -366,8 +366,8 @@ export function ProfileView() {
             </ul>
           ) : (
             <p className="text-xs text-text-secondary">
-              You haven&apos;t favourited any games yet. Heart a machine in the
-              Lobby to pin it here.
+              You haven&apos;t favourited any games yet. Inspect a machine from
+              the Arcade Corridor to pin it here.
             </p>
           )}
         </NeonPanel>
@@ -405,8 +405,8 @@ export function ProfileView() {
             </ul>
           ) : (
             <p className="text-xs text-text-secondary">
-              No recent cabinet visits logged yet. Enter any machine from the
-              Lobby to track history.
+              No recent cabinet visits logged yet. Walk up to any machine in the
+              Arcade Corridor to track history.
             </p>
           )}
         </NeonPanel>

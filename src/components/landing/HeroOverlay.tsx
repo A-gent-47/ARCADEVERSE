@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
 import gsap from "gsap";
-import { ArrowRight, Compass, Gamepad2, Sparkles } from "lucide-react";
+import { ArrowRight, Compass, Sparkles } from "lucide-react";
 import { HudBadge } from "@/components/ui/HudBadge";
 import { GameRegistry } from "@/games/registry/gameRegistry";
 import type { GameId } from "@/games/types/game";
@@ -152,14 +151,6 @@ export function HeroOverlay({
             ENTER THE ARCADE
             <ArrowRight className="h-4 w-4" />
           </button>
-
-          <Link
-            href="/lobby"
-            className="inline-flex items-center gap-2 rounded-md border border-neon-purple/50 bg-surface/85 px-5 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.15em] text-text-primary backdrop-blur-md transition-colors hover:border-neon-purple hover:bg-surface-elevated"
-          >
-            <Gamepad2 className="h-4 w-4 text-neon-purple" />
-            EXPLORE GAMES
-          </Link>
         </div>
       </div>
 

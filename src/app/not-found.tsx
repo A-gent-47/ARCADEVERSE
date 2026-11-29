@@ -15,22 +15,16 @@ export default function GlobalNotFound() {
           Sector Not Found
         </h1>
         <p className="mt-2 text-sm text-text-secondary">
-          This route does not exist in ARCADEVERSE. Return to the corridor
-          gateway or open the Arcade Lobby.
+          This route does not exist in ARCADEVERSE. Return to the 3D Arcade
+          Corridor to explore and play cabinets.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-md border border-white/15 bg-bg-secondary px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-text-primary hover:border-neon-purple/50"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Corridor Home
-          </Link>
-          <Link
-            href="/lobby"
             className="inline-flex items-center gap-2 rounded-md border border-neon-cyan/55 bg-neon-cyan/15 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-neon-cyan hover:bg-neon-cyan/25"
           >
-            Arcade Lobby
+            <ArrowLeft className="h-4 w-4" />
+            Return to Arcade Corridor
           </Link>
         </div>
       </NeonPanel>

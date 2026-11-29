@@ -1,11 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import {
-  Compass,
-  Gamepad2,
-  Settings,
-  Trophy,
-  User,
-} from "lucide-react";
+import { Compass, Settings, Trophy, User } from "lucide-react";
 
 export interface NavItem {
   href: string;
@@ -21,13 +15,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     label: "Arcade Corridor",
     shortLabel: "Corridor",
     icon: Compass,
-  },
-  {
-    href: "/lobby",
-    label: "Arcade Lobby",
-    shortLabel: "Lobby",
-    icon: Gamepad2,
-    matchPrefix: "/games",
   },
   {
     href: "/profile",

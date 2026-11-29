@@ -33,11 +33,11 @@ export function GameLaunchView({ game }: GameLaunchViewProps) {
       <header className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
         <div className="space-y-3">
           <Link
-            href="/lobby"
+            href="/"
             className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.14em] text-text-secondary transition-colors hover:text-neon-cyan"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Lobby
+            Back to Arcade
           </Link>
 
           <div className="flex flex-wrap items-center gap-2.5">

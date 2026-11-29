@@ -18,6 +18,7 @@ interface CabinetPlayPovProps {
   game: GameMetadata;
   reducedMotion: boolean;
   onProjectionUpdate: (rect: ScreenProjectionRect) => void;
+  onContextLost?: () => void;
 }
 
 // Monitor opening dimensions at Z = 0.0 (centered slightly above origin)
@@ -597,7 +598,20 @@ export function CabinetPlayPov({
   game,
   reducedMotion,
   onProjectionUpdate,
+  onContextLost,
 }: CabinetPlayPovProps) {
+  const mountedRef = useRef(true);
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
+  }, []);
+
   return (
     <Canvas
       dpr={[1, 1.25]}
@@ -607,7 +621,24 @@ export function CabinetPlayPov({
         far: 30,
         position: [0, CAMERA_Y, CAMERA_START_Z],
       }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{
+        antialias: true,
+        powerPreference: "high-performance",
+        failIfMajorPerformanceCaveat: false,
+      }}
+      onCreated={({ gl }) => {
+        cleanupRef.current?.();
+        const canvas = gl.domElement;
+        const handleLost = (event: Event) => {
+          event.preventDefault();
+          if (!mountedRef.current) return;
+          onContextLost?.();
+        };
+        canvas.addEventListener("webglcontextlost", handleLost);
+        cleanupRef.current = () => {
+          canvas.removeEventListener("webglcontextlost", handleLost);
+        };
+      }}
       className="h-full w-full"
     >
       <color attach="background" args={["#060711"]} />

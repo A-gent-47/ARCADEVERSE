@@ -42,6 +42,8 @@ interface ArcadeCorridorSceneProps {
   onWalkTargetArrived: () => void;
   onDollyInComplete: (gameId: GameId) => void;
   onContextLost: () => void;
+  onContextRestored?: () => void;
+  onCanvasReady?: () => void;
 }
 
 const ATTRACT_FPS_BY_QUALITY: Record<VisualQuality, number> = {
@@ -108,7 +110,10 @@ function TargetedSpotLight({
 }
 
 interface CorridorWorldProps
-  extends Omit<ArcadeCorridorSceneProps, "onContextLost"> {
+  extends Omit<
+    ArcadeCorridorSceneProps,
+    "onContextLost" | "onContextRestored" | "onCanvasReady"
+  > {
   attractHandles: Record<GameId, AttractScreenHandle>;
 }
 
@@ -310,6 +315,8 @@ function CorridorWorld({
 
 export function ArcadeCorridorScene({
   onContextLost,
+  onContextRestored,
+  onCanvasReady,
   visualQuality,
   paused,
   ...props
@@ -336,11 +343,15 @@ export function ArcadeCorridorScene({
         ? [1, 1.25]
         : 1;
 
+  const mountedRef = useRef(true);
   const cleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       cleanupRef.current?.();
+      cleanupRef.current = null;
     };
   }, []);
 
@@ -355,18 +366,28 @@ export function ArcadeCorridorScene({
         toneMapping: THREE.ACESFilmicToneMapping,
         toneMappingExposure: 1.08,
         powerPreference: "high-performance",
+        failIfMajorPerformanceCaveat: false,
       }}
       onCreated={({ gl }) => {
+        cleanupRef.current?.();
         gl.shadowMap.type = THREE.PCFSoftShadowMap;
         const canvas = gl.domElement;
         const handleLost = (event: Event) => {
           event.preventDefault();
+          if (!mountedRef.current) return;
           onContextLost();
         };
+        const handleRestored = () => {
+          if (!mountedRef.current) return;
+          onContextRestored?.();
+        };
         canvas.addEventListener("webglcontextlost", handleLost);
+        canvas.addEventListener("webglcontextrestored", handleRestored);
         cleanupRef.current = () => {
           canvas.removeEventListener("webglcontextlost", handleLost);
+          canvas.removeEventListener("webglcontextrestored", handleRestored);
         };
+        onCanvasReady?.();
       }}
     >
       <CorridorWorld

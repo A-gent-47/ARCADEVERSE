@@ -19,11 +19,11 @@ export default function GameNotFound() {
           corridor manifest.
         </p>
         <Link
-          href="/lobby"
+          href="/"
           className="mt-6 inline-flex items-center gap-2 rounded-md border border-neon-cyan/55 bg-neon-cyan/15 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-neon-cyan hover:bg-neon-cyan/25"
         >
           <ArrowLeft className="h-4 w-4" />
-          Return to Arcade Lobby
+          Return to Arcade Corridor
         </Link>
       </NeonPanel>
     </div>

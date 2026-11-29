@@ -11,7 +11,7 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, ArrowRight, Gamepad2, RefreshCw } from "lucide-react";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 import { GameEmblem } from "@/components/games/GameEmblem";
 import { HeroOverlay } from "@/components/landing/HeroOverlay";
 import { WalkModeHud } from "@/components/landing/WalkModeHud";
@@ -114,8 +114,7 @@ function FallbackCorridorView({ reason, onRetry }: FallbackCorridorProps) {
                 ARCADEVERSE
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-text-secondary">
-                {reason} You can still browse every cabinet below or enter the
-                full Arcade Lobby.
+                {reason} You can still select and launch any cabinet below.
               </p>
             </div>
 
@@ -130,14 +129,6 @@ function FallbackCorridorView({ reason, onRetry }: FallbackCorridorProps) {
                   Retry 3D View
                 </button>
               )}
-              <Link
-                href="/lobby"
-                className="inline-flex items-center gap-2 rounded-md border border-neon-cyan/60 bg-neon-cyan/15 px-4 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-neon-cyan hover:bg-neon-cyan/25"
-              >
-                <Gamepad2 className="h-4 w-4" />
-                Explore Arcade Lobby
-                <ArrowRight className="h-4 w-4" />
-              </Link>
             </div>
           </div>
         </NeonPanel>
@@ -160,7 +151,12 @@ function FallbackCorridorView({ reason, onRetry }: FallbackCorridorProps) {
                 {game.title}
               </p>
               <p className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
-                {game.category} • Milestone {game.plannedMilestone}
+                {game.category} •{" "}
+                <span className={game.playable ? "text-emerald-300" : undefined}>
+                  {game.playable
+                    ? "PLAYABLE"
+                    : `MILESTONE ${game.plannedMilestone}`}
+                </span>
               </p>
             </Link>
           ))}
@@ -186,6 +182,9 @@ export function ArcadeCanvasWrapper() {
   const [nearestCabinetId, setNearestCabinetId] = useState<GameId | null>(null);
   const [walkTarget, setWalkTarget] = useState<WalkTargetCommand | null>(null);
   const [enteringGameId, setEnteringGameId] = useState<GameId | null>(null);
+  const [pendingPlayGameId, setPendingPlayGameId] = useState<GameId | null>(
+    null
+  );
   const [activePlayGameId, setActivePlayGameId] = useState<GameId | null>(null);
   const [isPointerLocked, setIsPointerLocked] = useState(false);
   const [pointerLockRequestNonce, setPointerLockRequestNonce] = useState(0);
@@ -194,6 +193,13 @@ export function ArcadeCanvasWrapper() {
 
   const rootContainerRef = useRef<HTMLDivElement>(null);
   const nonceRef = useRef(0);
+  const isMountedRef = useRef(true);
+  const isModalOrEnteringRef = useRef(false);
+  const needsRemountOnResumeRef = useRef(false);
+  const autoRetryCountRef = useRef(0);
+  const contextLostTimerRef = useRef<number | null>(null);
+  const stabilityTimerRef = useRef<number | null>(null);
+  const modalMountTimerRef = useRef<number | null>(null);
   const mobileControlsRef = useRef<MobileControlState>({
     forward: false,
     backward: false,
@@ -201,14 +207,42 @@ export function ArcadeCanvasWrapper() {
     turnRight: false,
   });
 
-  // Allow ESC to cleanly abort a mid-transition camera dolly-in without locking controls
   useEffect(() => {
-    if (!enteringGameId) return;
+    isModalOrEnteringRef.current =
+      enteringGameId !== null ||
+      pendingPlayGameId !== null ||
+      activePlayGameId !== null;
+  }, [enteringGameId, pendingPlayGameId, activePlayGameId]);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      if (contextLostTimerRef.current !== null) {
+        window.clearTimeout(contextLostTimerRef.current);
+      }
+      if (stabilityTimerRef.current !== null) {
+        window.clearTimeout(stabilityTimerRef.current);
+      }
+      if (modalMountTimerRef.current !== null) {
+        window.clearTimeout(modalMountTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Allow ESC to cleanly abort a mid-transition camera dolly-in or staggered mount without locking controls
+  useEffect(() => {
+    if (!enteringGameId && !pendingPlayGameId) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Escape") return;
       event.preventDefault();
+      if (modalMountTimerRef.current !== null) {
+        window.clearTimeout(modalMountTimerRef.current);
+        modalMountTimerRef.current = null;
+      }
       setEnteringGameId(null);
+      setPendingPlayGameId(null);
       if (document.fullscreenElement) {
         document.exitFullscreen().catch(() => {});
       }
@@ -218,7 +252,7 @@ export function ArcadeCanvasWrapper() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [enteringGameId]);
+  }, [enteringGameId, pendingPlayGameId]);
 
   const handleEnterArcade = useCallback(() => {
     setWalkTarget(null);
@@ -229,6 +263,7 @@ export function ArcadeCanvasWrapper() {
     setWalkTarget(null);
     setNearestCabinetId(null);
     setEnteringGameId(null);
+    setPendingPlayGameId(null);
     setActivePlayGameId(null);
     setMode("hero");
   }, []);
@@ -241,7 +276,7 @@ export function ArcadeCanvasWrapper() {
 
   const handleTriggerCabinet = useCallback(
     (gameId: GameId) => {
-      if (enteringGameId || activePlayGameId) return;
+      if (enteringGameId || pendingPlayGameId || activePlayGameId) return;
       const game = GameRegistry.getById(gameId);
       if (!game) return;
 
@@ -266,25 +301,47 @@ export function ArcadeCanvasWrapper() {
       setWalkTarget(null);
       setEnteringGameId(game.id);
     },
-    [activePlayGameId, enteringGameId, router]
+    [activePlayGameId, enteringGameId, pendingPlayGameId, router]
   );
 
   const handleDollyInComplete = useCallback((gameId: GameId) => {
-    setActivePlayGameId(gameId);
+    // Pause corridor Canvas immediately, then stagger second WebGL Canvas mount by ~64ms
+    // so Chromium completes fullscreen surface resizing cleanly
+    setPendingPlayGameId(gameId);
     setEnteringGameId(null);
+
+    if (modalMountTimerRef.current !== null) {
+      window.clearTimeout(modalMountTimerRef.current);
+    }
+    modalMountTimerRef.current = window.setTimeout(() => {
+      modalMountTimerRef.current = null;
+      if (!isMountedRef.current) return;
+      setActivePlayGameId(gameId);
+      setPendingPlayGameId(null);
+    }, 64);
   }, []);
 
   const handleExitPlay = useCallback(() => {
+    if (modalMountTimerRef.current !== null) {
+      window.clearTimeout(modalMountTimerRef.current);
+      modalMountTimerRef.current = null;
+    }
     setActivePlayGameId(null);
+    setPendingPlayGameId(null);
     setEnteringGameId(null);
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
+    }
+    if (needsRemountOnResumeRef.current) {
+      needsRemountOnResumeRef.current = false;
+      autoRetryCountRef.current = 0;
+      setCanvasKey((k) => k + 1);
     }
   }, []);
 
   const handleSelectCabinet = useCallback(
     (gameId: GameId) => {
-      if (enteringGameId || activePlayGameId) return;
+      if (enteringGameId || pendingPlayGameId || activePlayGameId) return;
       if (mode === "walk" && nearestCabinetId === gameId) {
         handleTriggerCabinet(gameId);
         return;
@@ -298,6 +355,7 @@ export function ArcadeCanvasWrapper() {
       handleTriggerCabinet,
       mode,
       nearestCabinetId,
+      pendingPlayGameId,
     ]
   );
 
@@ -310,10 +368,64 @@ export function ArcadeCanvasWrapper() {
   }, []);
 
   const handleContextLost = useCallback(() => {
-    setContextLost(true);
+    if (!isMountedRef.current) return;
+
+    // Never trip fallback while playing or transitioning into the 3D cabinet modal
+    if (isModalOrEnteringRef.current) {
+      needsRemountOnResumeRef.current = true;
+      return;
+    }
+
+    if (contextLostTimerRef.current !== null) {
+      window.clearTimeout(contextLostTimerRef.current);
+    }
+
+    // 900ms graceful recovery window + 1 silent automatic retry
+    contextLostTimerRef.current = window.setTimeout(() => {
+      contextLostTimerRef.current = null;
+      if (!isMountedRef.current) return;
+      if (isModalOrEnteringRef.current) {
+        needsRemountOnResumeRef.current = true;
+        return;
+      }
+      if (autoRetryCountRef.current < 1) {
+        autoRetryCountRef.current += 1;
+        setCanvasKey((k) => k + 1);
+        return;
+      }
+      setContextLost(true);
+    }, 900);
+  }, []);
+
+  const handleContextRestored = useCallback(() => {
+    if (contextLostTimerRef.current !== null) {
+      window.clearTimeout(contextLostTimerRef.current);
+      contextLostTimerRef.current = null;
+    }
+    if (!isMountedRef.current) return;
+    needsRemountOnResumeRef.current = false;
+    setContextLost(false);
+  }, []);
+
+  const handleCanvasReady = useCallback(() => {
+    if (stabilityTimerRef.current !== null) {
+      window.clearTimeout(stabilityTimerRef.current);
+    }
+    stabilityTimerRef.current = window.setTimeout(() => {
+      stabilityTimerRef.current = null;
+      if (isMountedRef.current) {
+        autoRetryCountRef.current = 0;
+      }
+    }, 3000);
   }, []);
 
   const handleRetryWebGL = useCallback(() => {
+    if (contextLostTimerRef.current !== null) {
+      window.clearTimeout(contextLostTimerRef.current);
+      contextLostTimerRef.current = null;
+    }
+    autoRetryCountRef.current = 0;
+    needsRemountOnResumeRef.current = false;
     setContextLost(false);
     setCanvasKey((k) => k + 1);
   }, []);
@@ -343,9 +455,13 @@ export function ArcadeCanvasWrapper() {
   const activePlayGame = activePlayGameId
     ? GameRegistry.getById(activePlayGameId)
     : undefined;
-  const corridorPaused = activePlayGameId !== null;
+  const corridorPaused =
+    pendingPlayGameId !== null || activePlayGameId !== null;
   const hudVisible =
-    mode === "walk" && enteringGameId === null && activePlayGameId === null;
+    mode === "walk" &&
+    enteringGameId === null &&
+    pendingPlayGameId === null &&
+    activePlayGameId === null;
 
   return (
     <div
@@ -363,7 +479,7 @@ export function ArcadeCanvasWrapper() {
           walkTarget={walkTarget}
           pointerLockRequestNonce={pointerLockRequestNonce}
           enteringGameId={enteringGameId}
-          activePlayGameId={activePlayGameId}
+          activePlayGameId={pendingPlayGameId ?? activePlayGameId}
           mobileControlsRef={mobileControlsRef}
           onPointerLockChange={setIsPointerLocked}
           onNearestCabinetChange={setNearestCabinetId}
@@ -371,6 +487,8 @@ export function ArcadeCanvasWrapper() {
           onWalkTargetArrived={handleWalkTargetArrived}
           onDollyInComplete={handleDollyInComplete}
           onContextLost={handleContextLost}
+          onContextRestored={handleContextRestored}
+          onCanvasReady={handleCanvasReady}
         />
       </WebGLErrorBoundary>
 
@@ -397,7 +515,9 @@ export function ArcadeCanvasWrapper() {
         aria-hidden="true"
         className={cn(
           "pointer-events-none fixed inset-0 z-40 bg-[#040610] transition-opacity duration-200",
-          enteringGameId ? "opacity-90 delay-150" : "opacity-0"
+          enteringGameId || pendingPlayGameId
+            ? "opacity-90 delay-150"
+            : "opacity-0"
         )}
       />
 

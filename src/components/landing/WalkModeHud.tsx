@@ -6,7 +6,6 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  Gamepad2,
   Lock,
   Play,
   RotateCcw,
@@ -101,14 +100,6 @@ export function WalkModeHud({
             <ArrowLeft className="h-3.5 w-3.5" />
             BACK TO TITLE
           </button>
-
-          <Link
-            href="/lobby"
-            className="inline-flex items-center gap-1.5 rounded border border-neon-cyan/45 bg-neon-cyan/10 px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-neon-cyan transition-colors hover:bg-neon-cyan/20"
-          >
-            <Gamepad2 className="h-3.5 w-3.5" />
-            ARCADE LOBBY
-          </Link>
         </div>
 
         <p className="hidden font-mono text-[11px] uppercase tracking-[0.12em] text-text-secondary xl:block">
