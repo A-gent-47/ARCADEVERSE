@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { CORRIDOR_BOUNDS } from "@/three/layout/corridorLayout";
+import { createPosterTextures } from "@/three/materials/hallDetailTextures";
 
 interface SpaceViewportProps {
   reducedMotion: boolean;
@@ -83,7 +84,6 @@ function createMilkyWayBandTexture(): THREE.CanvasTexture {
     ctx.clearRect(0, 0, 1024, 512);
     const rand = createSeededRandom(881122);
 
-    // Subtle cool blue-silver stardust band
     const band = ctx.createLinearGradient(0, 80, 0, 432);
     band.addColorStop(0, "rgba(18, 42, 84, 0)");
     band.addColorStop(0.35, "rgba(44, 86, 140, 0.25)");
@@ -304,21 +304,33 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
   const moonletRef = useRef<THREE.Mesh>(null);
   const starLayerRef = useRef<THREE.Points>(null);
   const heroStarMatRef = useRef<THREE.PointsMaterial>(null);
+  const satelliteGroupRef = useRef<THREE.Group>(null);
+  const satelliteBeaconRef = useRef<THREE.MeshBasicMaterial>(null);
+  const shootingStarGroupRef = useRef<THREE.Group>(null);
+  const shootingStarMatRef = useRef<THREE.MeshBasicMaterial>(null);
 
   const textures = useMemo(() => {
     const lunar = createLunarTextures();
+    const posters = createPosterTextures();
     return {
       starSprite: createSharpStarTexture(),
       milkyWay: createMilkyWayBandTexture(),
       lunarAlbedo: lunar.albedo,
       lunarBump: lunar.bump,
       glassSheen: createWindowGlassSheenTexture(),
+      reticle: posters.reticle,
+      disposePosters: posters.dispose,
     };
   }, []);
 
   useEffect(() => {
     return () => {
-      Object.values(textures).forEach((tex) => tex.dispose());
+      textures.starSprite.dispose();
+      textures.milkyWay.dispose();
+      textures.lunarAlbedo.dispose();
+      textures.lunarBump.dispose();
+      textures.glassSheen.dispose();
+      textures.disposePosters();
     };
   }, [textures]);
 
@@ -360,7 +372,6 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
     };
   }, [planetMaterials]);
 
-  // 2,200 crisp 3D stars: ~1,950 fine background stars + ~250 bright hero stars
   const { bgStarGeo, heroStarGeo } = useMemo(() => {
     const rand = createSeededRandom(3082026);
     const white = new THREE.Color("#FFFFFF");
@@ -413,7 +424,13 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
   }, [bgStarGeo, heroStarGeo]);
 
   useFrame((state, delta) => {
-    if (reducedMotion) return;
+    if (reducedMotion) {
+      if (shootingStarGroupRef.current) {
+        shootingStarGroupRef.current.visible = false;
+      }
+      return;
+    }
+
     const t = state.clock.elapsedTime;
 
     if (planetRef.current) {
@@ -428,6 +445,35 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
     if (heroStarMatRef.current) {
       heroStarMatRef.current.opacity = 0.86 + Math.sin(t * 2.1) * 0.12;
     }
+
+    // Slow-drifting orbital satellite crossing far behind the moon
+    if (satelliteGroupRef.current) {
+      const cycle = ((t * 0.42) % 28) - 14;
+      satelliteGroupRef.current.position.x = cycle;
+      satelliteGroupRef.current.position.y = 4.2 + Math.sin(t * 0.25) * 0.3;
+      satelliteGroupRef.current.rotation.z = 0.15 + Math.sin(t * 0.4) * 0.05;
+    }
+    if (satelliteBeaconRef.current) {
+      satelliteBeaconRef.current.opacity = Math.sin(t * 4.5) > 0.35 ? 1.0 : 0.1;
+    }
+
+    // Occasional delicate shooting star every ~15 seconds
+    if (shootingStarGroupRef.current && shootingStarMatRef.current) {
+      const period = 15;
+      const local = t % period;
+      if (local < 0.75) {
+        const progress = local / 0.75;
+        shootingStarGroupRef.current.visible = true;
+        shootingStarGroupRef.current.position.set(
+          -7.5 + progress * 15,
+          6.8 - progress * 3.4,
+          -40
+        );
+        shootingStarMatRef.current.opacity = Math.sin(progress * Math.PI) * 0.9;
+      } else {
+        shootingStarGroupRef.current.visible = false;
+      }
+    }
   });
 
   const roomWidth = CORRIDOR_BOUNDS.roomHalfWidth * 2; // 7.6
@@ -441,24 +487,20 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
         <boxGeometry args={[roomWidth, 0.44, 0.24]} />
         <meshStandardMaterial color="#3c4663" roughness={0.38} metalness={0.78} />
       </mesh>
-      {/* Chamfered top trim lip */}
       <mesh position={[0, height - 0.43, windowZ + 0.09]} rotation={[0.45, 0, 0]}>
         <boxGeometry args={[roomWidth - 0.2, 0.06, 0.08]} />
         <meshStandardMaterial color="#4b5778" roughness={0.32} metalness={0.82} />
       </mesh>
 
-      {/* Low angled brushed-titanium windowsill / floor rail */}
       <mesh position={[0, 0.12, windowZ + 0.05]} rotation={[-0.22, 0, 0]}>
         <boxGeometry args={[roomWidth, 0.24, 0.28]} />
         <meshStandardMaterial color="#3c4663" roughness={0.38} metalness={0.78} />
       </mesh>
-      {/* Thin illuminated status accent strip along lower sill */}
       <mesh position={[0, 0.23, windowZ + 0.15]}>
         <boxGeometry args={[3.72, 0.012, 0.015]} />
         <meshBasicMaterial color="#7dd3fc" toneMapped={false} />
       </mesh>
 
-      {/* Left & Right Perimeter Bulkhead Jambs */}
       <mesh position={[-CORRIDOR_BOUNDS.roomHalfWidth + 0.12, height / 2, windowZ]}>
         <boxGeometry args={[0.24, height, 0.26]} />
         <meshStandardMaterial color="#3c4663" roughness={0.38} metalness={0.78} />
@@ -468,7 +510,6 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
         <meshStandardMaterial color="#3c4663" roughness={0.38} metalness={0.78} />
       </mesh>
 
-      {/* Chamfered Vertical Mullions Separating Center Bay (X: -1.95 to +1.95) */}
       <mesh position={[-1.95, height / 2, windowZ]}>
         <boxGeometry args={[0.11, height - 0.3, 0.2]} />
         <meshStandardMaterial color="#3c4663" roughness={0.36} metalness={0.8} />
@@ -477,13 +518,25 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
         <boxGeometry args={[0.11, height - 0.3, 0.2]} />
         <meshStandardMaterial color="#3c4663" roughness={0.36} metalness={0.8} />
       </mesh>
-      {/* Upper Transom */}
       <mesh position={[0, 3.72, windowZ]}>
         <boxGeometry args={[roomWidth - 0.3, 0.075, 0.18]} />
         <meshStandardMaterial color="#3c4663" roughness={0.36} metalness={0.8} />
       </mesh>
 
-      {/* Ultra-Clear Observation Glass Sheet (opacity 0.02, subtle edge sheen only) */}
+      {/* Glass Thickness Bevel Trim & Etched Technical Corner Reticles on Center Bay */}
+      <mesh position={[0, 1.98, windowZ + 0.02]}>
+        <planeGeometry args={[3.68, 3.25]} />
+        <meshBasicMaterial
+          map={textures.reticle}
+          transparent
+          opacity={0.72}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+
+      {/* Ultra-Clear Observation Glass Sheet */}
       <mesh position={[0, height / 2, windowZ - 0.02]}>
         <planeGeometry args={[roomWidth - 0.3, height - 0.4]} />
         <meshStandardMaterial
@@ -497,14 +550,12 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
         />
       </mesh>
 
-      {/* ==================== CRISP DEEP SPACE (ALL fog={false}) ==================== */}
-      {/* Pure Deep Cosmic Black-Navy Backdrop (Zero hazy blue-grey rectangle) */}
+      {/* ==================== CRISP LIVING DEEP SPACE (ALL fog={false}) ==================== */}
       <mesh position={[0, 2.5, -62]}>
         <planeGeometry args={[140, 86]} />
         <meshBasicMaterial color="#02040b" fog={false} />
       </mesh>
 
-      {/* Subtle Diagonal Milky Way Cool Blue-Silver Stardust Band */}
       <mesh position={[0, 2.8, -52]} rotation={[0, 0, -0.34]}>
         <planeGeometry args={[68, 28]} />
         <meshBasicMaterial
@@ -517,7 +568,6 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
         />
       </mesh>
 
-      {/* 1,950 Fine Background Stars */}
       <points ref={starLayerRef} geometry={bgStarGeo}>
         <pointsMaterial
           map={textures.starSprite}
@@ -533,7 +583,6 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
         />
       </points>
 
-      {/* 250 Bright Hero Stars */}
       <points geometry={heroStarGeo}>
         <pointsMaterial
           ref={heroStarMatRef}
@@ -550,18 +599,61 @@ export function SpaceViewport({ reducedMotion }: SpaceViewportProps) {
         />
       </points>
 
-      {/* Realistic 3D Shadowed Moon / Exoplanet at [0.5, 2.55, -24], radius 3.4 */}
+      {/* Distant Slow-Drifting Orbital Satellite + Blinking Beacon */}
+      <group ref={satelliteGroupRef} position={[-6, 4.2, -38]}>
+        <mesh>
+          <boxGeometry args={[0.24, 0.14, 0.14]} />
+          <meshBasicMaterial color="#94a3b8" fog={false} />
+        </mesh>
+        <mesh position={[-0.42, 0, 0]}>
+          <boxGeometry args={[0.48, 0.16, 0.02]} />
+          <meshBasicMaterial color="#38bdf8" fog={false} />
+        </mesh>
+        <mesh position={[0.42, 0, 0]}>
+          <boxGeometry args={[0.48, 0.16, 0.02]} />
+          <meshBasicMaterial color="#38bdf8" fog={false} />
+        </mesh>
+        <mesh position={[0, 0.13, 0]}>
+          <sphereGeometry args={[0.045, 8, 8]} />
+          <meshBasicMaterial
+            ref={satelliteBeaconRef}
+            color="#f43f5e"
+            transparent
+            opacity={0.9}
+            fog={false}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Occasional Delicate Distant Shooting Star */}
+      <group ref={shootingStarGroupRef} visible={false} rotation={[0, 0, -0.22]}>
+        <mesh>
+          <planeGeometry args={[1.4, 0.025]} />
+          <meshBasicMaterial
+            ref={shootingStarMatRef}
+            color="#e0f2fe"
+            transparent
+            opacity={0.85}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            fog={false}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Realistic 3D Shadowed Moon / Exoplanet (Unchanged) */}
       <group position={[0.5, 2.55, -24]}>
         <mesh ref={planetRef} material={planetMaterials.surface}>
           <sphereGeometry args={[3.4, 64, 64]} />
         </mesh>
-        {/* Crisp Sunlit Fresnel Atmospheric Limb Rim */}
         <mesh material={planetMaterials.fresnel}>
           <sphereGeometry args={[3.4 * 1.035, 64, 64]} />
         </mesh>
       </group>
 
-      {/* Distant Rocky Moonlet Off-Axis at [-5.5, 4.2, -34] */}
+      {/* Distant Rocky Moonlet Off-Axis */}
       <mesh
         ref={moonletRef}
         position={[-5.5, 4.2, -34]}

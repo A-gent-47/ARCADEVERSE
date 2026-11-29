@@ -23,6 +23,10 @@ import {
   createAttractScreenTexture,
   type AttractScreenHandle,
 } from "@/three/materials/attractScreenTextures";
+import {
+  createTickerTexture,
+  type TickerTextureHandle,
+} from "@/three/materials/hallDetailTextures";
 
 interface ArcadeCorridorSceneProps {
   mode: CorridorMode;
@@ -50,6 +54,7 @@ const PRACTICAL_FIXTURE_Z = [2.4, -0.8, -4.2] as const;
 interface CorridorWorldProps
   extends Omit<ArcadeCorridorSceneProps, "onContextLost"> {
   attractHandles: Record<GameId, AttractScreenHandle>;
+  tickerHandle: TickerTextureHandle;
 }
 
 function CorridorWorld({
@@ -61,6 +66,7 @@ function CorridorWorld({
   pointerLockRequestNonce,
   mobileControlsRef,
   attractHandles,
+  tickerHandle,
   onPointerLockChange,
   onNearestCabinetChange,
   onSelectCabinet,
@@ -78,7 +84,7 @@ function CorridorWorld({
 
   const targetInterval = 1 / ATTRACT_FPS_BY_QUALITY[visualQuality];
 
-  // Single shared throttled loop for all 8 attract-mode screen textures
+  // Single shared throttled loop for all 8 attract screens + animated LED tickers
   useFrame((state) => {
     const elapsed = state.clock.elapsedTime;
     if (elapsed - lastAttractTickRef.current < targetInterval) {
@@ -90,6 +96,7 @@ function CorridorWorld({
     for (const cab of cabinets) {
       attractHandles[cab.game.id].update(animTime);
     }
+    tickerHandle.update(animTime);
   });
 
   return (
@@ -143,17 +150,17 @@ function CorridorWorld({
         />
       </Environment>
 
-      {/* Properly Scaled Physical Room Illumination */}
-      <ambientLight intensity={0.45} color="#4a5878" />
-      <hemisphereLight args={["#b8d0ff", "#28314a", 0.85]} />
+      {/* Dramatic Moodier Physical Room Illumination */}
+      <ambientLight intensity={0.4} color="#425070" />
+      <hemisphereLight args={["#b0c8f5", "#242c44", 0.78]} />
 
-      {/* 3 Downward Practical Ceiling Fixture Lights */}
+      {/* 3 Downward Practical Ceiling Fixture Lights (16 for natural dramatic pools) */}
       {PRACTICAL_FIXTURE_Z.map((z) => (
         <pointLight
           key={z}
           position={[0, 4.05, z]}
           color="#d8e8ff"
-          intensity={22}
+          intensity={16}
           distance={13}
           decay={1.4}
         />
@@ -187,6 +194,7 @@ function CorridorWorld({
       <CorridorEnvironment
         visualQuality={visualQuality}
         reducedMotion={reducedMotion}
+        tickerHandle={tickerHandle}
       />
 
       <SpaceViewport reducedMotion={reducedMotion} />
@@ -234,11 +242,14 @@ export function ArcadeCorridorScene({
     return record;
   }, []);
 
+  const tickerHandle = useMemo(() => createTickerTexture(), []);
+
   useEffect(() => {
     return () => {
       Object.values(attractHandles).forEach((handle) => handle.dispose());
+      tickerHandle.dispose();
     };
-  }, [attractHandles]);
+  }, [attractHandles, tickerHandle]);
 
   const dpr: [number, number] | number =
     visualQuality === "high"
@@ -281,6 +292,7 @@ export function ArcadeCorridorScene({
         {...props}
         visualQuality={visualQuality}
         attractHandles={attractHandles}
+        tickerHandle={tickerHandle}
       />
     </Canvas>
   );
