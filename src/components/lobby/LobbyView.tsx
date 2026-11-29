@@ -198,7 +198,10 @@ export function LobbyView() {
                         {game.title}
                       </p>
                       <p className="font-mono text-[11px] uppercase tracking-wider text-text-secondary">
-                        {game.category} • Milestone {game.plannedMilestone}
+                        {game.category} •{" "}
+                        {game.playable
+                          ? "PLAYABLE"
+                          : `Milestone ${game.plannedMilestone}`}
                       </p>
                     </div>
                     <span className="font-mono text-[11px] uppercase tracking-wider text-neon-cyan">

@@ -29,14 +29,18 @@ interface ArcadeCorridorSceneProps {
   mode: CorridorMode;
   visualQuality: VisualQuality;
   reducedMotion: boolean;
+  paused: boolean;
   nearestCabinetId: GameId | null;
   walkTarget: WalkTargetCommand | null;
   pointerLockRequestNonce: number;
+  enteringGameId: GameId | null;
+  activePlayGameId: GameId | null;
   mobileControlsRef: React.MutableRefObject<MobileControlState>;
   onPointerLockChange: (locked: boolean) => void;
   onNearestCabinetChange: (gameId: GameId | null) => void;
   onSelectCabinet: (gameId: GameId) => void;
   onWalkTargetArrived: () => void;
+  onDollyInComplete: (gameId: GameId) => void;
   onContextLost: () => void;
 }
 
@@ -112,15 +116,19 @@ function CorridorWorld({
   mode,
   visualQuality,
   reducedMotion,
+  paused,
   nearestCabinetId,
   walkTarget,
   pointerLockRequestNonce,
+  enteringGameId,
+  activePlayGameId,
   mobileControlsRef,
   attractHandles,
   onPointerLockChange,
   onNearestCabinetChange,
   onSelectCabinet,
   onWalkTargetArrived,
+  onDollyInComplete,
 }: CorridorWorldProps) {
   const cabinets = useMemo(() => getAllCabinetTransforms(), []);
   const sharedCabinetAssets = useMemo(() => createSharedCabinetAssets(), []);
@@ -135,6 +143,7 @@ function CorridorWorld({
   const targetInterval = 1 / ATTRACT_FPS_BY_QUALITY[visualQuality];
 
   useFrame((state) => {
+    if (paused) return;
     const elapsed = state.clock.elapsedTime;
     if (elapsed - lastAttractTickRef.current < targetInterval) {
       return;
@@ -287,10 +296,13 @@ function CorridorWorld({
         cabinets={cabinets}
         walkTarget={walkTarget}
         pointerLockRequestNonce={pointerLockRequestNonce}
+        enteringGameId={enteringGameId}
+        activePlayGameId={activePlayGameId}
         mobileControlsRef={mobileControlsRef}
         onPointerLockChange={onPointerLockChange}
         onNearestCabinetChange={onNearestCabinetChange}
         onWalkTargetArrived={onWalkTargetArrived}
+        onDollyInComplete={onDollyInComplete}
       />
     </>
   );
@@ -299,6 +311,7 @@ function CorridorWorld({
 export function ArcadeCorridorScene({
   onContextLost,
   visualQuality,
+  paused,
   ...props
 }: ArcadeCorridorSceneProps) {
   const attractHandles = useMemo(() => {
@@ -333,6 +346,7 @@ export function ArcadeCorridorScene({
 
   return (
     <Canvas
+      frameloop={paused ? "never" : "always"}
       shadows="percentage"
       dpr={dpr}
       camera={{ fov: 58, near: 0.1, far: 120, position: [0, 1.58, 5.25] }}
@@ -357,6 +371,7 @@ export function ArcadeCorridorScene({
     >
       <CorridorWorld
         {...props}
+        paused={paused}
         visualQuality={visualQuality}
         attractHandles={attractHandles}
       />

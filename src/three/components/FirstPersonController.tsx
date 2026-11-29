@@ -30,10 +30,13 @@ interface FirstPersonControllerProps {
   cabinets: readonly CabinetWorldTransform[];
   walkTarget: WalkTargetCommand | null;
   pointerLockRequestNonce: number;
+  enteringGameId: GameId | null;
+  activePlayGameId: GameId | null;
   mobileControlsRef: React.MutableRefObject<MobileControlState>;
   onPointerLockChange: (locked: boolean) => void;
   onNearestCabinetChange: (gameId: GameId | null) => void;
   onWalkTargetArrived: () => void;
+  onDollyInComplete: (gameId: GameId) => void;
 }
 
 const MAX_PITCH = 0.44;
@@ -45,12 +48,17 @@ export function FirstPersonController({
   cabinets,
   walkTarget,
   pointerLockRequestNonce,
+  enteringGameId,
+  activePlayGameId,
   mobileControlsRef,
   onPointerLockChange,
   onNearestCabinetChange,
   onWalkTargetArrived,
+  onDollyInComplete,
 }: FirstPersonControllerProps) {
-  const { camera, gl } = useThree();
+  const { gl } = useThree();
+  const controlsSuspended =
+    enteringGameId !== null || activePlayGameId !== null;
 
   const keysRef = useRef<Set<string>>(new Set());
   const draggingRef = useRef(false);
@@ -74,6 +82,29 @@ export function FirstPersonController({
     yaw: number;
     pitch: number;
   } | null>(null);
+
+  const savedPlayReturnRef = useRef<{
+    pos: THREE.Vector3;
+    yaw: number;
+    pitch: number;
+  } | null>(null);
+
+  const dollyTransitionRef = useRef<{
+    kind: "enter" | "exit";
+    gameId?: GameId;
+    startPos: THREE.Vector3;
+    startYaw: number;
+    startPitch: number;
+    endPos: THREE.Vector3;
+    endYaw: number;
+    endPitch: number;
+    elapsed: number;
+    duration: number;
+    finished: boolean;
+  } | null>(null);
+
+  const prevEnteringRef = useRef<GameId | null>(null);
+  const prevActivePlayRef = useRef<GameId | null>(null);
 
   const prevModeRef = useRef<CorridorMode>(mode);
   const lastNearestRef = useRef<GameId | null>(null);
@@ -133,19 +164,108 @@ export function FirstPersonController({
     };
   }, [walkTarget, cabinets]);
 
+  // Handle seamless dolly-in to cabinet CRT & ease-back on exit
+  useEffect(() => {
+    const prevEntering = prevEnteringRef.current;
+    const prevActivePlay = prevActivePlayRef.current;
+    prevEnteringRef.current = enteringGameId;
+    prevActivePlayRef.current = activePlayGameId;
+
+    if (enteringGameId !== null && enteringGameId !== prevEntering) {
+      const cab = cabinets.find((c) => c.game.id === enteringGameId);
+      if (!cab) return;
+
+      const standingPos = new THREE.Vector3(
+        posRef.current.x,
+        CORRIDOR_BOUNDS.eyeHeight,
+        posRef.current.z
+      );
+
+      savedPlayReturnRef.current = {
+        pos: standingPos.clone(),
+        yaw: yawRef.current,
+        pitch: pitchRef.current,
+      };
+
+      const fwdX = Math.sin(cab.rotationY);
+      const fwdZ = Math.cos(cab.rotationY);
+      const crtApproachPos = new THREE.Vector3(
+        cab.position[0] + fwdX * 0.56,
+        1.41,
+        cab.position[2] + fwdZ * 0.56
+      );
+
+      autoWalkGoalRef.current = null;
+      dollyTransitionRef.current = {
+        kind: "enter",
+        gameId: enteringGameId,
+        startPos: standingPos,
+        startYaw: yawRef.current,
+        startPitch: pitchRef.current,
+        endPos: crtApproachPos,
+        endYaw: cab.vantageYaw,
+        endPitch: -0.02,
+        elapsed: 0,
+        duration: reducedMotion ? 0 : 0.36,
+        finished: false,
+      };
+      return;
+    }
+
+    const cancelledMidEnter =
+      prevEntering !== null &&
+      enteringGameId === null &&
+      activePlayGameId === null;
+    const exitedActivePlay =
+      prevActivePlay !== null &&
+      activePlayGameId === null &&
+      enteringGameId === null;
+
+    if ((cancelledMidEnter || exitedActivePlay) && savedPlayReturnRef.current) {
+      const ret = savedPlayReturnRef.current;
+      savedPlayReturnRef.current = null;
+      dollyTransitionRef.current = {
+        kind: "exit",
+        startPos: posRef.current.clone(),
+        startYaw: yawRef.current,
+        startPitch: pitchRef.current,
+        endPos: ret.pos.clone(),
+        endYaw: ret.yaw,
+        endPitch: ret.pitch,
+        elapsed: 0,
+        duration: reducedMotion ? 0 : 0.32,
+        finished: false,
+      };
+    }
+  }, [enteringGameId, activePlayGameId, cabinets, reducedMotion]);
+
   // Handle optional Pointer Lock toggle button
   useEffect(() => {
-    if (pointerLockRequestNonce === 0 || mode !== "walk") return;
+    if (pointerLockRequestNonce === 0 || mode !== "walk" || controlsSuspended)
+      return;
     const el = gl.domElement;
     if (document.pointerLockElement === el) {
       document.exitPointerLock();
     } else if (el.requestPointerLock) {
       el.requestPointerLock();
     }
-  }, [pointerLockRequestNonce, mode, gl.domElement]);
+  }, [pointerLockRequestNonce, mode, controlsSuspended, gl.domElement]);
 
   // Keyboard, mouse drag, pointer lock, and hero parallax listeners
   useEffect(() => {
+    const keys = keysRef.current;
+    const mobile = mobileControlsRef.current;
+
+    if (controlsSuspended) {
+      keys.clear();
+      draggingRef.current = false;
+      mobile.forward = false;
+      mobile.backward = false;
+      mobile.turnLeft = false;
+      mobile.turnRight = false;
+      return;
+    }
+
     const domElement = gl.domElement;
 
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -230,7 +350,7 @@ export function FirstPersonController({
       domElement.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("pointerlockchange", handlePointerLockChange);
     };
-  }, [gl.domElement, mode, onPointerLockChange]);
+  }, [gl.domElement, mode, controlsSuspended, mobileControlsRef, onPointerLockChange]);
 
   useFrame((state, delta) => {
     if (state.camera.rotation.order !== "YXZ") {
@@ -267,12 +387,56 @@ export function FirstPersonController({
         lerpFactor
       );
 
-      camera.position.copy(posRef.current);
-      camera.lookAt(
+      state.camera.position.copy(posRef.current);
+      state.camera.lookAt(
         HERO_CAMERA_POSE.target[0] + lookOffsetX,
         HERO_CAMERA_POSE.target[1] + lookOffsetY,
         HERO_CAMERA_POSE.target[2]
       );
+      return;
+    }
+
+    // Handle active enter/exit dolly transition
+    const dolly = dollyTransitionRef.current;
+    if (dolly && !dolly.finished) {
+      dolly.elapsed = dolly.duration <= 0 ? 1 : dolly.elapsed + dt;
+      const rawT =
+        dolly.duration <= 0 ? 1 : Math.min(1, dolly.elapsed / dolly.duration);
+      const eased =
+        dolly.kind === "enter"
+          ? rawT * rawT * (3 - 2 * rawT)
+          : 1 - Math.pow(1 - rawT, 3);
+
+      posRef.current.lerpVectors(dolly.startPos, dolly.endPos, eased);
+      const yawDelta = Math.atan2(
+        Math.sin(dolly.endYaw - dolly.startYaw),
+        Math.cos(dolly.endYaw - dolly.startYaw)
+      );
+      yawRef.current = dolly.startYaw + yawDelta * eased;
+      targetYawRef.current = yawRef.current;
+      pitchRef.current = THREE.MathUtils.lerp(
+        dolly.startPitch,
+        dolly.endPitch,
+        eased
+      );
+      targetPitchRef.current = pitchRef.current;
+
+      state.camera.position.copy(posRef.current);
+      eulerRef.current.set(pitchRef.current, yawRef.current, 0, "YXZ");
+      state.camera.quaternion.setFromEuler(eulerRef.current);
+
+      if (rawT >= 1) {
+        dolly.finished = true;
+        if (dolly.kind === "enter" && dolly.gameId) {
+          onDollyInComplete(dolly.gameId);
+        } else if (dolly.kind === "exit") {
+          dollyTransitionRef.current = null;
+        }
+      }
+      return;
+    }
+
+    if (controlsSuspended) {
       return;
     }
 
@@ -358,17 +522,17 @@ export function FirstPersonController({
     const headBob =
       isMoving && !reducedMotion ? Math.sin(t * 9.5) * 0.022 : 0;
 
-    camera.position.set(
+    state.camera.position.set(
       posRef.current.x,
       CORRIDOR_BOUNDS.eyeHeight + headBob,
       posRef.current.z
     );
 
     eulerRef.current.set(pitchRef.current, yawRef.current, 0, "YXZ");
-    camera.quaternion.setFromEuler(eulerRef.current);
+    state.camera.quaternion.setFromEuler(eulerRef.current);
 
     // Proximity & facing check for cabinet prompt
-    camForwardRef.current.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    camForwardRef.current.set(0, 0, -1).applyQuaternion(state.camera.quaternion);
     camForwardRef.current.y = 0;
     camForwardRef.current.normalize();
 

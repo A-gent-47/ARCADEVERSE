@@ -41,7 +41,7 @@ export interface GameMetadata {
   controls: GameControlBinding[];
   instructions: string[];
   estimatedSession: string;
-  playable: false;
+  playable: boolean;
   plannedMilestone: 2 | 3;
   accentColor: string;
   cabinetPlacement: CabinetPlacement;

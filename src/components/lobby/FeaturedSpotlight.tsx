@@ -24,9 +24,15 @@ export function FeaturedSpotlight({ game }: FeaturedSpotlightProps) {
               Featured Cabinet
             </HudBadge>
             <HudBadge tone="cyan">{game.category}</HudBadge>
-            <HudBadge tone="purple">
-              Scheduled Milestone {game.plannedMilestone}
-            </HudBadge>
+            {game.playable ? (
+              <HudBadge tone="emerald" pulseDot>
+                PLAYABLE
+              </HudBadge>
+            ) : (
+              <HudBadge tone="purple">
+                Scheduled Milestone {game.plannedMilestone}
+              </HudBadge>
+            )}
           </div>
 
           <div className="space-y-2">

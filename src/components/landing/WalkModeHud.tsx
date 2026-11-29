@@ -2,13 +2,13 @@
 
 import { useEffect } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
   Gamepad2,
   Lock,
+  Play,
   RotateCcw,
   RotateCw,
   Settings,
@@ -28,6 +28,7 @@ interface WalkModeHudProps {
   onBackToTitle: () => void;
   onTogglePointerLock: () => void;
   onJumpToCabinet: (gameId: GameId) => void;
+  onTriggerCabinet: (gameId: GameId) => void;
 }
 
 export function WalkModeHud({
@@ -38,8 +39,8 @@ export function WalkModeHud({
   onBackToTitle,
   onTogglePointerLock,
   onJumpToCabinet,
+  onTriggerCabinet,
 }: WalkModeHudProps) {
-  const router = useRouter();
   const games = GameRegistry.getAll();
   const nearestGame = nearestCabinetId
     ? GameRegistry.getById(nearestCabinetId)
@@ -59,17 +60,18 @@ export function WalkModeHud({
       ) {
         return;
       }
+      event.preventDefault();
       if (document.pointerLockElement) {
         document.exitPointerLock();
       }
-      router.push(`/games/${nearestCabinetId}`);
+      onTriggerCabinet(nearestCabinetId);
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [visible, nearestCabinetId, router]);
+  }, [visible, nearestCabinetId, onTriggerCabinet]);
 
   if (!visible) {
     return null;
@@ -83,7 +85,7 @@ export function WalkModeHud({
     if (document.pointerLockElement) {
       document.exitPointerLock();
     }
-    router.push(`/games/${gameId}`);
+    onTriggerCabinet(gameId);
   }
 
   return (
@@ -172,12 +174,27 @@ export function WalkModeHud({
                 <HudBadge tone="cyan" className="px-2 py-0.5 text-[10px]">
                   {nearestGame.category}
                 </HudBadge>
-                <HudBadge tone="purple" className="px-2 py-0.5 text-[10px]">
-                  Milestone {nearestGame.plannedMilestone}
-                </HudBadge>
+                {nearestGame.playable ? (
+                  <HudBadge
+                    tone="emerald"
+                    pulseDot
+                    className="px-2 py-0.5 text-[10px]"
+                  >
+                    PLAYABLE
+                  </HudBadge>
+                ) : (
+                  <HudBadge tone="purple" className="px-2 py-0.5 text-[10px]">
+                    Milestone {nearestGame.plannedMilestone}
+                  </HudBadge>
+                )}
               </div>
-              <span className="font-mono text-[10px] uppercase tracking-widest text-neon-cyan">
-                IN RANGE
+              <span
+                className={cn(
+                  "font-mono text-[10px] uppercase tracking-widest",
+                  nearestGame.playable ? "text-emerald-300" : "text-neon-cyan"
+                )}
+              >
+                {nearestGame.playable ? "READY TO PLAY" : "IN RANGE"}
               </span>
             </div>
 
@@ -191,9 +208,21 @@ export function WalkModeHud({
             <button
               type="button"
               onClick={() => handleLaunchCabinet(nearestGame.id)}
-              className="mt-3.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-neon-cyan/70 bg-neon-cyan/20 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.14em] text-neon-cyan transition-colors hover:bg-neon-cyan/30"
+              className={cn(
+                "mt-3.5 flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-[0.14em] transition-colors",
+                nearestGame.playable
+                  ? "border-emerald-400/75 bg-emerald-400/20 text-emerald-300 shadow-[0_0_20px_-6px_rgba(52,211,153,0.85)] hover:bg-emerald-400/30"
+                  : "border-neon-cyan/70 bg-neon-cyan/20 text-neon-cyan hover:bg-neon-cyan/30"
+              )}
             >
-              [ E ] INSPECT MACHINE
+              {nearestGame.playable ? (
+                <>
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  [ E ] PLAY MACHINE
+                </>
+              ) : (
+                "[ E ] INSPECT MACHINE"
+              )}
             </button>
           </div>
         )}

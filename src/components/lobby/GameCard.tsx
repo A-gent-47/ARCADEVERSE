@@ -59,9 +59,15 @@ export function GameCard({ game }: GameCardProps) {
           <HudBadge tone="cyan" className="px-2 py-0.5 text-[10px]">
             {game.category}
           </HudBadge>
-          <HudBadge tone="purple" className="px-2 py-0.5 text-[10px]">
-            Milestone {game.plannedMilestone}
-          </HudBadge>
+          {game.playable ? (
+            <HudBadge tone="emerald" pulseDot className="px-2 py-0.5 text-[10px]">
+              PLAYABLE
+            </HudBadge>
+          ) : (
+            <HudBadge tone="purple" className="px-2 py-0.5 text-[10px]">
+              Milestone {game.plannedMilestone}
+            </HudBadge>
+          )}
         </div>
 
         <div className="space-y-1">
@@ -82,9 +88,14 @@ export function GameCard({ game }: GameCardProps) {
 
         <Link
           href={`/games/${game.id}`}
-          className="inline-flex items-center gap-1 rounded border border-neon-cyan/45 bg-neon-cyan/10 px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-neon-cyan transition-colors hover:bg-neon-cyan/20"
+          className={cn(
+            "inline-flex items-center gap-1 rounded border px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors",
+            game.playable
+              ? "border-emerald-400/60 bg-emerald-400/15 text-emerald-300 shadow-[0_0_16px_-6px_rgba(52,211,153,0.85)] hover:bg-emerald-400/25"
+              : "border-neon-cyan/45 bg-neon-cyan/10 text-neon-cyan hover:bg-neon-cyan/20"
+          )}
         >
-          ENTER MACHINE
+          {game.playable ? "PLAY CABINET" : "ENTER MACHINE"}
           <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>

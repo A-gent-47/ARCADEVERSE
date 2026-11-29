@@ -3,6 +3,7 @@
 import {
   Component,
   useCallback,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
@@ -19,6 +20,9 @@ import { NeonPanel } from "@/components/ui/NeonPanel";
 import { GameRegistry } from "@/games/registry/gameRegistry";
 import type { GameId } from "@/games/types/game";
 import { useHydrated } from "@/hooks/useHydrated";
+import { cn } from "@/lib/utils";
+import { soundService } from "@/services/audio/soundService";
+import { useGameStore } from "@/store/gameStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import type {
   CorridorMode,
@@ -26,6 +30,14 @@ import type {
   WalkTargetCommand,
 } from "@/three/components/FirstPersonController";
 import { useWebGLSupport } from "@/three/hooks/useWebGLSupport";
+
+const DynamicArcadeCabinetModal = dynamic(
+  () =>
+    import("@/components/games/ArcadeCabinetModal").then(
+      (mod) => mod.ArcadeCabinetModal
+    ),
+  { ssr: false }
+);
 
 const DynamicArcadeCorridorScene = dynamic(
   () =>
@@ -173,11 +185,14 @@ export function ArcadeCanvasWrapper() {
   const [mode, setMode] = useState<CorridorMode>("hero");
   const [nearestCabinetId, setNearestCabinetId] = useState<GameId | null>(null);
   const [walkTarget, setWalkTarget] = useState<WalkTargetCommand | null>(null);
+  const [enteringGameId, setEnteringGameId] = useState<GameId | null>(null);
+  const [activePlayGameId, setActivePlayGameId] = useState<GameId | null>(null);
   const [isPointerLocked, setIsPointerLocked] = useState(false);
   const [pointerLockRequestNonce, setPointerLockRequestNonce] = useState(0);
   const [contextLost, setContextLost] = useState(false);
   const [canvasKey, setCanvasKey] = useState(0);
 
+  const rootContainerRef = useRef<HTMLDivElement>(null);
   const nonceRef = useRef(0);
   const mobileControlsRef = useRef<MobileControlState>({
     forward: false,
@@ -185,6 +200,25 @@ export function ArcadeCanvasWrapper() {
     turnLeft: false,
     turnRight: false,
   });
+
+  // Allow ESC to cleanly abort a mid-transition camera dolly-in without locking controls
+  useEffect(() => {
+    if (!enteringGameId) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Escape") return;
+      event.preventDefault();
+      setEnteringGameId(null);
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [enteringGameId]);
 
   const handleEnterArcade = useCallback(() => {
     setWalkTarget(null);
@@ -194,6 +228,8 @@ export function ArcadeCanvasWrapper() {
   const handleBackToTitle = useCallback(() => {
     setWalkTarget(null);
     setNearestCabinetId(null);
+    setEnteringGameId(null);
+    setActivePlayGameId(null);
     setMode("hero");
   }, []);
 
@@ -203,18 +239,66 @@ export function ArcadeCanvasWrapper() {
     setWalkTarget({ gameId, nonce: nonceRef.current });
   }, []);
 
+  const handleTriggerCabinet = useCallback(
+    (gameId: GameId) => {
+      if (enteringGameId || activePlayGameId) return;
+      const game = GameRegistry.getById(gameId);
+      if (!game) return;
+
+      if (document.pointerLockElement) {
+        document.exitPointerLock();
+      }
+
+      if (!game.playable) {
+        router.push(`/games/${gameId}`);
+        return;
+      }
+
+      // Playable machine: keep user on / and dolly smoothly into fullscreen 3D POV cabinet
+      useGameStore.getState().recordGameVisit(game.id);
+      soundService.playCabinetZoom();
+
+      const container = rootContainerRef.current;
+      if (container?.requestFullscreen && !document.fullscreenElement) {
+        container.requestFullscreen().catch(() => {});
+      }
+
+      setWalkTarget(null);
+      setEnteringGameId(game.id);
+    },
+    [activePlayGameId, enteringGameId, router]
+  );
+
+  const handleDollyInComplete = useCallback((gameId: GameId) => {
+    setActivePlayGameId(gameId);
+    setEnteringGameId(null);
+  }, []);
+
+  const handleExitPlay = useCallback(() => {
+    setActivePlayGameId(null);
+    setEnteringGameId(null);
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+  }, []);
+
   const handleSelectCabinet = useCallback(
     (gameId: GameId) => {
+      if (enteringGameId || activePlayGameId) return;
       if (mode === "walk" && nearestCabinetId === gameId) {
-        if (document.pointerLockElement) {
-          document.exitPointerLock();
-        }
-        router.push(`/games/${gameId}`);
+        handleTriggerCabinet(gameId);
         return;
       }
       handleJumpToCabinet(gameId);
     },
-    [mode, nearestCabinetId, router, handleJumpToCabinet]
+    [
+      activePlayGameId,
+      enteringGameId,
+      handleJumpToCabinet,
+      handleTriggerCabinet,
+      mode,
+      nearestCabinetId,
+    ]
   );
 
   const handleWalkTargetArrived = useCallback(() => {
@@ -256,22 +340,36 @@ export function ArcadeCanvasWrapper() {
     />
   );
 
+  const activePlayGame = activePlayGameId
+    ? GameRegistry.getById(activePlayGameId)
+    : undefined;
+  const corridorPaused = activePlayGameId !== null;
+  const hudVisible =
+    mode === "walk" && enteringGameId === null && activePlayGameId === null;
+
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-bg-primary select-none">
+    <div
+      ref={rootContainerRef}
+      className="relative h-screen w-screen overflow-hidden bg-bg-primary select-none"
+    >
       <WebGLErrorBoundary fallback={boundaryFallback}>
         <DynamicArcadeCorridorScene
           key={canvasKey}
           mode={mode}
           visualQuality={activeQuality}
           reducedMotion={activeReducedMotion}
+          paused={corridorPaused}
           nearestCabinetId={nearestCabinetId}
           walkTarget={walkTarget}
           pointerLockRequestNonce={pointerLockRequestNonce}
+          enteringGameId={enteringGameId}
+          activePlayGameId={activePlayGameId}
           mobileControlsRef={mobileControlsRef}
           onPointerLockChange={setIsPointerLocked}
           onNearestCabinetChange={setNearestCabinetId}
           onSelectCabinet={handleSelectCabinet}
           onWalkTargetArrived={handleWalkTargetArrived}
+          onDollyInComplete={handleDollyInComplete}
           onContextLost={handleContextLost}
         />
       </WebGLErrorBoundary>
@@ -284,14 +382,33 @@ export function ArcadeCanvasWrapper() {
       />
 
       <WalkModeHud
-        visible={mode === "walk"}
+        visible={hudVisible}
         nearestCabinetId={nearestCabinetId}
         isPointerLocked={isPointerLocked}
         mobileControlsRef={mobileControlsRef}
         onBackToTitle={handleBackToTitle}
         onTogglePointerLock={handleTogglePointerLock}
         onJumpToCabinet={handleJumpToCabinet}
+        onTriggerCabinet={handleTriggerCabinet}
       />
+
+      {/* Subtle Dark Vignette Crossfade During Corridor CRT Dolly-In */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none fixed inset-0 z-40 bg-[#040610] transition-opacity duration-200",
+          enteringGameId ? "opacity-90 delay-150" : "opacity-0"
+        )}
+      />
+
+      {/* Fullscreen 3D POV Arcade Cabinet Modal */}
+      {activePlayGame && activePlayGame.playable && (
+        <DynamicArcadeCabinetModal
+          game={activePlayGame}
+          autoFullscreen={false}
+          onClose={handleExitPlay}
+        />
+      )}
     </div>
   );
 }

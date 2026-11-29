@@ -45,9 +45,15 @@ export function GameLaunchView({ game }: GameLaunchViewProps) {
               {game.title}
             </h1>
             <HudBadge tone="cyan">{game.category}</HudBadge>
-            <HudBadge tone="purple">
-              Milestone {game.plannedMilestone}
-            </HudBadge>
+            {game.playable ? (
+              <HudBadge tone="emerald" pulseDot>
+                PLAYABLE
+              </HudBadge>
+            ) : (
+              <HudBadge tone="purple">
+                Milestone {game.plannedMilestone} Standby
+              </HudBadge>
+            )}
           </div>
 
           <p className="max-w-2xl text-sm text-text-secondary">
