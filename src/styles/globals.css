@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #090914;
+  --bg-secondary: #11111f;
+  --surface: #17152a;
+  --surface-elevated: #211d36;
+  --accent-purple: #9b5cff;
+  --accent-cyan: #00e5ff;
+  --accent-pink: #ff4fa3;
+  --text-primary: #f5f3ff;
+  --text-secondary: #a6a2bb;
+  --border-subtle: rgba(155, 92, 255, 0.22);
+  --border-cyan: rgba(0, 229, 255, 0.28);
+}
+
+@theme inline {
+  --color-bg-primary: var(--bg-primary);
+  --color-bg-secondary: var(--bg-secondary);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-neon-purple: var(--accent-purple);
+  --color-neon-cyan: var(--accent-cyan);
+  --color-neon-pink: var(--accent-pink);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  color-scheme: dark;
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: rgba(0, 229, 255, 0.25);
+  color: #f5f3ff;
+}
+
+/* Subtle arcade grid and CRT scanline helpers */
+.arcade-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(155, 92, 255, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 229, 255, 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.crt-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(245, 243, 255, 0.03) 0px,
+    rgba(245, 243, 255, 0.03) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.neon-border-purple {
+  border: 1px solid rgba(155, 92, 255, 0.35);
+  box-shadow:
+    0 0 0 1px rgba(155, 92, 255, 0.08) inset,
+    0 0 24px -8px rgba(155, 92, 255, 0.35);
+}
+
+.neon-border-cyan {
+  border: 1px solid rgba(0, 229, 255, 0.38);
+  box-shadow:
+    0 0 0 1px rgba(0, 229, 255, 0.08) inset,
+    0 0 24px -8px rgba(0, 229, 255, 0.35);
+}
+
+/* Custom sleek dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #090914;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #211d36;
+  border-radius: 9999px;
+  border: 1px solid rgba(155, 92, 255, 0.28);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2d274a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
