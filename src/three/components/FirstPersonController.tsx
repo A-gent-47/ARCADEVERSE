@@ -36,7 +36,7 @@ interface FirstPersonControllerProps {
   onWalkTargetArrived: () => void;
 }
 
-const MAX_PITCH = (25 * Math.PI) / 180;
+const MAX_PITCH = 0.44;
 const WALK_SPEED = 3.2;
 
 export function FirstPersonController({
@@ -203,10 +203,10 @@ export function FirstPersonController({
         const dy = event.clientY - lastPointerRef.current.y;
         lastPointerRef.current = { x: event.clientX, y: event.clientY };
 
-        targetYawRef.current += dx * 0.0042;
+        targetYawRef.current -= dx * 0.0042;
         targetPitchRef.current = Math.max(
           -MAX_PITCH,
-          Math.min(MAX_PITCH, targetPitchRef.current + dy * 0.0032)
+          Math.min(MAX_PITCH, targetPitchRef.current - dy * 0.0032)
         );
       }
     };
@@ -233,6 +233,9 @@ export function FirstPersonController({
   }, [gl.domElement, mode, onPointerLockChange]);
 
   useFrame((state, delta) => {
+    if (state.camera.rotation.order !== "YXZ") {
+      state.camera.rotation.order = "YXZ";
+    }
     const dt = Math.min(delta, 0.05);
     const t = state.clock.elapsedTime;
 
@@ -242,8 +245,10 @@ export function FirstPersonController({
       const heroBaseZ = HERO_CAMERA_POSE.position[2];
 
       const idleBreathY = reducedMotion ? 0 : Math.sin(t * 1.1) * 0.025;
-      const px = reducedMotion ? 0 : mouseParallaxRef.current.x * 0.11;
-      const py = reducedMotion ? 0 : mouseParallaxRef.current.y * -0.05;
+      const px = reducedMotion ? 0 : mouseParallaxRef.current.x * 0.08;
+      const py = reducedMotion ? 0 : mouseParallaxRef.current.y * -0.04;
+      const lookOffsetX = reducedMotion ? 0 : mouseParallaxRef.current.x * 0.9;
+      const lookOffsetY = reducedMotion ? 0 : mouseParallaxRef.current.y * -0.45;
 
       const lerpFactor = 1 - Math.exp(-dt * 4.5);
       posRef.current.x = THREE.MathUtils.lerp(
@@ -264,8 +269,8 @@ export function FirstPersonController({
 
       camera.position.copy(posRef.current);
       camera.lookAt(
-        HERO_CAMERA_POSE.target[0],
-        HERO_CAMERA_POSE.target[1],
+        HERO_CAMERA_POSE.target[0] + lookOffsetX,
+        HERO_CAMERA_POSE.target[1] + lookOffsetY,
         HERO_CAMERA_POSE.target[2]
       );
       return;
