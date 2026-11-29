@@ -18,15 +18,12 @@ import {
   type WalkTargetCommand,
 } from "@/three/components/FirstPersonController";
 import { SpaceViewport } from "@/three/components/SpaceViewport";
+import { WallArtworks } from "@/three/components/WallArtworks";
 import { getAllCabinetTransforms } from "@/three/layout/corridorLayout";
 import {
   createAttractScreenTexture,
   type AttractScreenHandle,
 } from "@/three/materials/attractScreenTextures";
-import {
-  createTickerTexture,
-  type TickerTextureHandle,
-} from "@/three/materials/hallDetailTextures";
 
 interface ArcadeCorridorSceneProps {
   mode: CorridorMode;
@@ -51,10 +48,64 @@ const ATTRACT_FPS_BY_QUALITY: Record<VisualQuality, number> = {
 
 const PRACTICAL_FIXTURE_Z = [2.4, -0.8, -4.2] as const;
 
+interface TargetedSpotLightProps {
+  position: [number, number, number];
+  targetPosition: [number, number, number];
+  color: string;
+  intensity: number;
+  distance: number;
+  angle: number;
+  penumbra: number;
+  decay: number;
+  castShadow?: boolean;
+}
+
+function TargetedSpotLight({
+  position,
+  targetPosition,
+  color,
+  intensity,
+  distance,
+  angle,
+  penumbra,
+  decay,
+  castShadow = false,
+}: TargetedSpotLightProps) {
+  const target = useMemo(() => new THREE.Object3D(), []);
+  const lightRef = useRef<THREE.SpotLight>(null);
+
+  useEffect(() => {
+    target.position.set(targetPosition[0], targetPosition[1], targetPosition[2]);
+    target.updateMatrixWorld();
+    if (lightRef.current) {
+      lightRef.current.target = target;
+    }
+  }, [target, targetPosition]);
+
+  return (
+    <>
+      <primitive object={target} />
+      <spotLight
+        ref={lightRef}
+        position={position}
+        color={color}
+        intensity={intensity}
+        distance={distance}
+        angle={angle}
+        penumbra={penumbra}
+        decay={decay}
+        castShadow={castShadow}
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0005}
+        shadow-radius={4}
+      />
+    </>
+  );
+}
+
 interface CorridorWorldProps
   extends Omit<ArcadeCorridorSceneProps, "onContextLost"> {
   attractHandles: Record<GameId, AttractScreenHandle>;
-  tickerHandle: TickerTextureHandle;
 }
 
 function CorridorWorld({
@@ -66,7 +117,6 @@ function CorridorWorld({
   pointerLockRequestNonce,
   mobileControlsRef,
   attractHandles,
-  tickerHandle,
   onPointerLockChange,
   onNearestCabinetChange,
   onSelectCabinet,
@@ -84,7 +134,6 @@ function CorridorWorld({
 
   const targetInterval = 1 / ATTRACT_FPS_BY_QUALITY[visualQuality];
 
-  // Single shared throttled loop for all 8 attract screens + animated LED tickers
   useFrame((state) => {
     const elapsed = state.clock.elapsedTime;
     if (elapsed - lastAttractTickRef.current < targetInterval) {
@@ -96,106 +145,122 @@ function CorridorWorld({
     for (const cab of cabinets) {
       attractHandles[cab.game.id].update(animTime);
     }
-    tickerHandle.update(animTime);
   });
 
   return (
     <>
-      <color attach="background" args={["#02040b"]} />
-      <fogExp2 attach="fog" args={["#0b0e1a", 0.006]} />
+      <color attach="background" args={["#020308"]} />
+      <fogExp2 attach="fog" args={["#080b14", 0.006]} />
 
-      {/* Zero-Cost Procedural IBL Environment (rendered once on mount) */}
-      <Environment resolution={256} frames={1}>
+      {/* Subtle Procedural IBL Environment (warm rear accretion bounce + cool arcade fill) */}
+      <Environment resolution={256} frames={1} environmentIntensity={0.48}>
         {PRACTICAL_FIXTURE_Z.map((z) => (
           <Lightformer
             key={z}
             form="rect"
-            intensity={2.4}
-            color="#dce8ff"
-            scale={[2.6, 1.2, 1]}
+            intensity={1.6}
+            color="#d8e6f8"
+            scale={[2.2, 0.8, 1]}
             position={[0, 4.3, z]}
             rotation={[Math.PI / 2, 0, 0]}
           />
         ))}
         <Lightformer
           form="rect"
-          intensity={1.5}
-          color="#38bdf8"
-          scale={[10, 3, 1]}
-          position={[-6, 1.8, 0]}
+          intensity={0.95}
+          color="#22d3ee"
+          scale={[8, 2.2, 1]}
+          position={[-6, 1.7, 0]}
           rotation={[0, Math.PI / 2, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={1.5}
-          color="#ec4899"
-          scale={[10, 3, 1]}
-          position={[6, 1.8, 0]}
+          intensity={0.95}
+          color="#f43f97"
+          scale={[8, 2.2, 1]}
+          position={[6, 1.7, 0]}
           rotation={[0, -Math.PI / 2, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={1.4}
-          color="#4f83cc"
-          scale={[8, 4, 1]}
+          intensity={1.35}
+          color="#ffbe76"
+          scale={[7, 3.5, 1]}
           position={[0, 2.2, -10]}
         />
         <Lightformer
           form="rect"
-          intensity={1.1}
-          color="#475569"
+          intensity={0.65}
+          color="#263044"
           scale={[8, 4, 1]}
           position={[0, 2, 8]}
           rotation={[0, Math.PI, 0]}
         />
       </Environment>
 
-      {/* Dramatic Moodier Physical Room Illumination */}
-      <ambientLight intensity={0.4} color="#425070" />
-      <hemisphereLight args={["#b0c8f5", "#242c44", 0.78]} />
+      {/* Balanced Base Illumination (Preserves room brightness & shadow depth) */}
+      <ambientLight intensity={0.2} color="#283248" />
+      <hemisphereLight args={["#7c94ba", "#101420", 0.48]} />
 
-      {/* 3 Downward Practical Ceiling Fixture Lights (16 for natural dramatic pools) */}
-      {PRACTICAL_FIXTURE_Z.map((z) => (
-        <pointLight
-          key={z}
-          position={[0, 4.05, z]}
-          color="#d8e8ff"
-          intensity={16}
-          distance={13}
-          decay={1.4}
-        />
-      ))}
+      {/* 3 Cool-Neutral Overhead Ceiling Fixture SpotLights */}
+      {PRACTICAL_FIXTURE_Z.map((z, idx) => {
+        const shouldCastShadow =
+          (idx === 1 && visualQuality !== "low") ||
+          (idx === 0 && visualQuality === "high");
+        return (
+          <TargetedSpotLight
+            key={z}
+            position={[0, 4.25, z]}
+            targetPosition={[0, 0, z]}
+            color="#d8e6ff"
+            intensity={22}
+            distance={11}
+            angle={0.82}
+            penumbra={0.92}
+            decay={1.55}
+            castShadow={shouldCastShadow}
+          />
+        );
+      })}
 
-      {/* Left & Right Cabinet Row Bounce Lights */}
+      {/* Short-Range Screen Bounce Lights Beside Left & Right Rows */}
       <pointLight
-        position={[-2.0, 1.9, 0.2]}
+        position={[-2.0, 1.8, -0.2]}
         color="#22d3ee"
-        intensity={14}
-        distance={10}
-        decay={1.5}
+        intensity={8.0}
+        distance={5.8}
+        decay={2}
       />
       <pointLight
-        position={[2.0, 1.9, 0.2]}
+        position={[2.0, 1.8, -0.2]}
         color="#f43f97"
-        intensity={14}
-        distance={10}
-        decay={1.5}
+        intensity={8.0}
+        distance={5.8}
+        decay={2}
       />
 
-      {/* Soft Rear Observation Window Spill */}
+      {/* Black Hole Warm Golden-Amber Accretion Light Streaming Through Observation Window */}
       <pointLight
-        position={[0, 2.5, -7.2]}
-        color="#7dd3fc"
-        intensity={12}
+        position={[0, 2.6, -7.8]}
+        color="#ffbe76"
+        intensity={18}
+        distance={14}
+        decay={1.4}
+      />
+      <pointLight
+        position={[0, 1.8, -5.5]}
+        color="#ff9f5a"
+        intensity={8}
         distance={10}
-        decay={1.5}
+        decay={1.6}
       />
 
       <CorridorEnvironment
         visualQuality={visualQuality}
         reducedMotion={reducedMotion}
-        tickerHandle={tickerHandle}
       />
+
+      <WallArtworks />
 
       <SpaceViewport reducedMotion={reducedMotion} />
 
@@ -242,14 +307,11 @@ export function ArcadeCorridorScene({
     return record;
   }, []);
 
-  const tickerHandle = useMemo(() => createTickerTexture(), []);
-
   useEffect(() => {
     return () => {
       Object.values(attractHandles).forEach((handle) => handle.dispose());
-      tickerHandle.dispose();
     };
-  }, [attractHandles, tickerHandle]);
+  }, [attractHandles]);
 
   const dpr: [number, number] | number =
     visualQuality === "high"
@@ -268,15 +330,17 @@ export function ArcadeCorridorScene({
 
   return (
     <Canvas
+      shadows="percentage"
       dpr={dpr}
       camera={{ fov: 58, near: 0.1, far: 120, position: [0, 1.58, 5.25] }}
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.25,
+        toneMappingExposure: 1.08,
         powerPreference: "high-performance",
       }}
       onCreated={({ gl }) => {
+        gl.shadowMap.type = THREE.PCFSoftShadowMap;
         const canvas = gl.domElement;
         const handleLost = (event: Event) => {
           event.preventDefault();
@@ -292,7 +356,6 @@ export function ArcadeCorridorScene({
         {...props}
         visualQuality={visualQuality}
         attractHandles={attractHandles}
-        tickerHandle={tickerHandle}
       />
     </Canvas>
   );
