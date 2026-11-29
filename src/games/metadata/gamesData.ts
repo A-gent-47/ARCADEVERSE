@@ -142,7 +142,7 @@ export const GAMES_DATA: readonly GameMetadata[] = [
       "Clear all waves before the formation breaches your defense line.",
     ],
     estimatedSession: "5-12 min",
-    playable: false,
+    playable: true,
     plannedMilestone: 3,
     accentColor: "#FF4FA3",
     cabinetPlacement: {
@@ -161,12 +161,12 @@ export const GAMES_DATA: readonly GameMetadata[] = [
     category: "Puzzle",
     difficulty: "Balanced",
     controls: [
-      { keys: "Left / Right", action: "Shift active piece" },
-      { keys: "Up / X", action: "Rotate clockwise" },
+      { keys: "Left / Right or A / D", action: "Shift active piece" },
+      { keys: "Up / W / X", action: "Rotate clockwise" },
       { keys: "Z", action: "Rotate counter-clockwise" },
-      { keys: "Down", action: "Soft drop" },
-      { keys: "Space", action: "Hard drop lock" },
-      { keys: "C", action: "Hold piece swap" },
+      { keys: "Down / S", action: "Soft drop" },
+      { keys: "Space", action: "Hard drop slam" },
+      { keys: "C / Shift", action: "Hold piece swap" },
     ],
     instructions: [
       "Align falling tetrominoes to fill complete 10-cell horizontal lines.",
@@ -175,7 +175,7 @@ export const GAMES_DATA: readonly GameMetadata[] = [
       "Prevent the stack from crossing the upper spawn threshold.",
     ],
     estimatedSession: "6-15 min",
-    playable: false,
+    playable: true,
     plannedMilestone: 3,
     accentColor: "#00E5FF",
     cabinetPlacement: {

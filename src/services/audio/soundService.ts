@@ -305,6 +305,239 @@ class RetroSoundService {
     });
   }
 
+  playRotate(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 780,
+      freqEnd: 1120,
+      startTime: now,
+      duration: 0.036,
+      gainPeak: 0.05,
+    });
+  }
+
+  playHardDrop(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 190,
+      freqEnd: 58,
+      startTime: now,
+      duration: 0.11,
+      gainPeak: 0.095,
+    });
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 110,
+      freqEnd: 46,
+      startTime: now,
+      duration: 0.085,
+      gainPeak: 0.055,
+    });
+  }
+
+  playLineClear(lines: number): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    if (lines >= 4) {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        this.scheduleTone(ctx, {
+          type: "triangle",
+          freqStart: freq,
+          startTime: now + idx * 0.055,
+          duration: idx === 3 ? 0.26 : 0.09,
+          gainPeak: 0.085,
+        });
+      });
+      return;
+    }
+
+    const chord =
+      lines >= 2 ? [440, 587.33, 783.99] : [440, 659.25];
+    chord.forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        type: "triangle",
+        freqStart: freq,
+        startTime: now + idx * 0.045,
+        duration: 0.12,
+        gainPeak: 0.075,
+      });
+    });
+  }
+
+  playLaser(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const jitter = 0.94 + Math.random() * 0.12;
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 1320 * jitter,
+      freqEnd: 330 * jitter,
+      startTime: now,
+      duration: 0.068,
+      gainPeak: 0.031,
+    });
+  }
+
+  playAlienHit(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 420,
+      freqEnd: 95,
+      startTime: now,
+      duration: 0.11,
+      gainPeak: 0.055,
+    });
+    this.scheduleTone(ctx, {
+      type: "sawtooth",
+      freqStart: 280,
+      freqEnd: 75,
+      startTime: now + 0.025,
+      duration: 0.09,
+      gainPeak: 0.04,
+    });
+  }
+
+  playUfo(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const steps = [680, 860, 660, 880];
+    steps.forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        type: "sine",
+        freqStart: freq,
+        freqEnd: idx % 2 === 0 ? 860 : 660,
+        startTime: now + idx * 0.055,
+        duration: 0.06,
+        gainPeak: 0.045,
+      });
+    });
+  }
+
+  playLevelUp(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 987.77];
+    notes.forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        type: "triangle",
+        freqStart: freq,
+        startTime: now + idx * 0.075,
+        duration: idx === 2 ? 0.22 : 0.095,
+        gainPeak: 0.08,
+      });
+    });
+  }
+
+  playPowerUp(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [587.33, 783.99, 1174.66];
+    notes.forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        type: "triangle",
+        freqStart: freq,
+        startTime: now + idx * 0.05,
+        duration: idx === 2 ? 0.18 : 0.08,
+        gainPeak: 0.075,
+      });
+    });
+  }
+
+  playEmp(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Deep sub-bass thump
+    this.scheduleTone(ctx, {
+      type: "sine",
+      freqStart: 125,
+      freqEnd: 34,
+      startTime: now,
+      duration: 0.36,
+      gainPeak: 0.12,
+    });
+    // Sweeping cyan discharge whoosh
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 1480,
+      freqEnd: 190,
+      startTime: now + 0.02,
+      duration: 0.32,
+      gainPeak: 0.085,
+    });
+  }
+
+  playArmorHit(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 1120,
+      freqEnd: 820,
+      startTime: now,
+      duration: 0.06,
+      gainPeak: 0.06,
+    });
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 1620,
+      freqEnd: 1280,
+      startTime: now + 0.015,
+      duration: 0.05,
+      gainPeak: 0.032,
+    });
+  }
+
+  playBossDefeat(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Layered multi-burst explosion rumble
+    const booms = [
+      { delay: 0, start: 190, end: 42, dur: 0.24 },
+      { delay: 0.14, start: 230, end: 48, dur: 0.24 },
+      { delay: 0.28, start: 260, end: 38, dur: 0.32 },
+    ];
+    booms.forEach((b) => {
+      this.scheduleTone(ctx, {
+        type: "sawtooth",
+        freqStart: b.start,
+        freqEnd: b.end,
+        startTime: now + b.delay,
+        duration: b.dur,
+        gainPeak: 0.085,
+      });
+    });
+
+    // Triumphant victory fanfare
+    const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    fanfare.forEach((freq, idx) => {
+      this.scheduleTone(ctx, {
+        type: "triangle",
+        freqStart: freq,
+        startTime: now + 0.4 + idx * 0.075,
+        duration: idx === fanfare.length - 1 ? 0.32 : 0.1,
+        gainPeak: 0.085,
+      });
+    });
+  }
+
   dispose(): void {
     if (this.ctx) {
       this.ctx.close().catch(() => { });

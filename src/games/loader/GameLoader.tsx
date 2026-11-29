@@ -49,6 +49,22 @@ const FlappyBirdModule = dynamic(
   }
 );
 
+const TetrisModule = dynamic(
+  () => import("@/games/modules/tetris/TetrisGame"),
+  {
+    ssr: false,
+    loading: () => <GameLoadingScreen label="Neon Tetris" />,
+  }
+);
+
+const SpaceInvadersModule = dynamic(
+  () => import("@/games/modules/space-invaders/SpaceInvadersGame"),
+  {
+    ssr: false,
+    loading: () => <GameLoadingScreen label="Space Invaders" />,
+  }
+);
+
 interface GameLoaderProps {
   game: GameMetadata;
   isFullscreen: boolean;
@@ -91,6 +107,24 @@ export function GameLoader({
     if (game.id === "flappy-bird") {
       return (
         <FlappyBirdModule
+          isFullscreen={isFullscreen}
+          onSessionComplete={onSessionComplete}
+        />
+      );
+    }
+
+    if (game.id === "tetris") {
+      return (
+        <TetrisModule
+          isFullscreen={isFullscreen}
+          onSessionComplete={onSessionComplete}
+        />
+      );
+    }
+
+    if (game.id === "space-invaders") {
+      return (
+        <SpaceInvadersModule
           isFullscreen={isFullscreen}
           onSessionComplete={onSessionComplete}
         />
