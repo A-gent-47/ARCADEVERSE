@@ -33,6 +33,22 @@ const MemoryMatchModule = dynamic(
   }
 );
 
+const SnakeModule = dynamic(
+  () => import("@/games/modules/snake/SnakeGame"),
+  {
+    ssr: false,
+    loading: () => <GameLoadingScreen label="Cyber Snake" />,
+  }
+);
+
+const FlappyBirdModule = dynamic(
+  () => import("@/games/modules/flappy-bird/FlappyBirdGame"),
+  {
+    ssr: false,
+    loading: () => <GameLoadingScreen label="Flappy Bird" />,
+  }
+);
+
 interface GameLoaderProps {
   game: GameMetadata;
   isFullscreen: boolean;
@@ -57,6 +73,24 @@ export function GameLoader({
     if (game.id === "memory-match") {
       return (
         <MemoryMatchModule
+          isFullscreen={isFullscreen}
+          onSessionComplete={onSessionComplete}
+        />
+      );
+    }
+
+    if (game.id === "snake") {
+      return (
+        <SnakeModule
+          isFullscreen={isFullscreen}
+          onSessionComplete={onSessionComplete}
+        />
+      );
+    }
+
+    if (game.id === "flappy-bird") {
+      return (
+        <FlappyBirdModule
           isFullscreen={isFullscreen}
           onSessionComplete={onSessionComplete}
         />

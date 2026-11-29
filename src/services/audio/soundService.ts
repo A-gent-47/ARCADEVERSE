@@ -227,6 +227,84 @@ class RetroSoundService {
     });
   }
 
+  playEat(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 540,
+      freqEnd: 920,
+      startTime: now,
+      duration: 0.065,
+      gainPeak: 0.045,
+    });
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 880,
+      freqEnd: 1240,
+      startTime: now + 0.045,
+      duration: 0.08,
+      gainPeak: 0.06,
+    });
+  }
+
+  playFlap(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 260,
+      freqEnd: 580,
+      startTime: now,
+      duration: 0.075,
+      gainPeak: 0.065,
+    });
+  }
+
+  playScore(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 987.77, // B5
+      startTime: now,
+      duration: 0.065,
+      gainPeak: 0.045,
+    });
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 1318.51, // E6
+      startTime: now + 0.065,
+      duration: 0.14,
+      gainPeak: 0.05,
+    });
+  }
+
+  playCrash(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "sawtooth",
+      freqStart: 185,
+      freqEnd: 48,
+      startTime: now,
+      duration: 0.24,
+      gainPeak: 0.085,
+    });
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 120,
+      freqEnd: 42,
+      startTime: now + 0.02,
+      duration: 0.2,
+      gainPeak: 0.055,
+    });
+  }
+
   dispose(): void {
     if (this.ctx) {
       this.ctx.close().catch(() => { });

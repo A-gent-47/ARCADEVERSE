@@ -73,7 +73,7 @@ export const GAMES_DATA: readonly GameMetadata[] = [
     controls: [
       { keys: "Space / W / Up", action: "Fire upward pulse thruster" },
       { keys: "Click / Tap", action: "Pulse altitude boost" },
-      { keys: "P", action: "Pause flight telemetry" },
+      { keys: "R", action: "Instant quick restart" },
     ],
     instructions: [
       "Trigger short impulse bursts to keep your cyber-drone aloft between gates.",
@@ -82,7 +82,7 @@ export const GAMES_DATA: readonly GameMetadata[] = [
       "Avoid colliding with gate edges or the electrified floor boundary.",
     ],
     estimatedSession: "2-6 min",
-    playable: false,
+    playable: true,
     plannedMilestone: 2,
     accentColor: "#00E5FF",
     cabinetPlacement: {
@@ -102,17 +102,17 @@ export const GAMES_DATA: readonly GameMetadata[] = [
     difficulty: "Balanced",
     controls: [
       { keys: "W A S D / Arrows", action: "Steer serpent heading" },
-      { keys: "P / Esc", action: "Freeze simulation" },
-      { keys: "Space", action: "Quick restart after collision" },
+      { keys: "P", action: "Pause / resume simulation" },
+      { keys: "Space / R", action: "Start or quick restart run" },
     ],
     instructions: [
       "Navigate the grid to collect energy nodes and extend your tail segment count.",
-      "Anticipate speed escalations as your chain grows longer.",
+      "Grab timed Golden Bonus Orbs every 5 pickups for +50 bonus points.",
       "Route wide loops around the perimeter to avoid boxing yourself in.",
       "Impact with your own trail or the outer containment wall ends the run.",
     ],
     estimatedSession: "3-8 min",
-    playable: false,
+    playable: true,
     plannedMilestone: 2,
     accentColor: "#9B5CFF",
     cabinetPlacement: {
