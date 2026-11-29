@@ -25,25 +25,25 @@ interface VerticalPosterPlacement {
 }
 
 const MURAL_PLACEMENTS: readonly MuralPlacement[] = [
-  // Left wall upper oversized murals (2.1 x 1.25) above cabinets
-  { id: "web-slinger-skyline", x: -3.755, y: 3.4, z: 2.5, rotY: Math.PI / 2 },
-  { id: "space-invaders-siege", x: -3.755, y: 3.4, z: -0.2, rotY: Math.PI / 2 },
-  { id: "controller-blueprint", x: -3.755, y: 3.4, z: -2.9, rotY: Math.PI / 2 },
-  // Right wall upper oversized murals (2.1 x 1.25) above cabinets
-  { id: "retro-fighter-duel", x: 3.755, y: 3.4, z: 2.5, rotY: -Math.PI / 2 },
-  { id: "brick-breaker-prism", x: 3.755, y: 3.4, z: -0.2, rotY: -Math.PI / 2 },
-  { id: "maze-chomp-retro", x: 3.755, y: 3.4, z: -2.9, rotY: -Math.PI / 2 },
+  // Left wall upper oversized murals (2.05 x 1.22) spaced above 4-cabinet row
+  { id: "web-slinger-skyline", x: -3.755, y: 3.42, z: 3.1, rotY: Math.PI / 2 },
+  { id: "space-invaders-siege", x: -3.755, y: 3.42, z: 0.1, rotY: Math.PI / 2 },
+  { id: "controller-blueprint", x: -3.755, y: 3.42, z: -3.1, rotY: Math.PI / 2 },
+  // Right wall upper oversized murals (2.05 x 1.22) spaced above 4-cabinet row
+  { id: "retro-fighter-duel", x: 3.755, y: 3.42, z: 3.1, rotY: -Math.PI / 2 },
+  { id: "brick-breaker-prism", x: 3.755, y: 3.42, z: 0.1, rotY: -Math.PI / 2 },
+  { id: "maze-chomp-retro", x: 3.755, y: 3.42, z: -3.1, rotY: -Math.PI / 2 },
 ];
 
 const POSTER_PLACEMENTS: readonly VerticalPosterPlacement[] = [
-  // Left wall tall vertical posters (1.25 x 1.85) in open bays between/flanking cabinets
-  { id: "spider-mask-pop", x: -3.755, y: 1.72, z: 4.4, rotY: Math.PI / 2 },
-  { id: "cyber-snake", x: -3.755, y: 1.72, z: 1.15, rotY: Math.PI / 2 },
-  { id: "flappy-neon-wing", x: -3.755, y: 1.72, z: -1.55, rotY: Math.PI / 2 },
-  // Right wall tall vertical posters (1.25 x 1.85) in open bays between/flanking cabinets
-  { id: "graffiti-spider-emblem", x: 3.755, y: 1.72, z: 4.4, rotY: -Math.PI / 2 },
-  { id: "tetris-monolith", x: 3.755, y: 1.72, z: 1.15, rotY: -Math.PI / 2 },
-  { id: "arcadeverse-insert-coin", x: 3.755, y: 1.72, z: -1.55, rotY: -Math.PI / 2 },
+  // Left wall tall vertical posters (1.18 x 1.8) tucked cleanly in bays between the 4 cabinets
+  { id: "spider-mask-pop", x: -3.755, y: 1.72, z: 1.85, rotY: Math.PI / 2 },
+  { id: "cyber-snake", x: -3.755, y: 1.72, z: -0.65, rotY: Math.PI / 2 },
+  { id: "flappy-neon-wing", x: -3.755, y: 1.72, z: -3.15, rotY: Math.PI / 2 },
+  // Right wall tall vertical posters (1.18 x 1.8) tucked cleanly in bays between the 4 cabinets
+  { id: "graffiti-spider-emblem", x: 3.755, y: 1.72, z: 1.85, rotY: -Math.PI / 2 },
+  { id: "tetris-monolith", x: 3.755, y: 1.72, z: -0.65, rotY: -Math.PI / 2 },
+  { id: "arcadeverse-insert-coin", x: 3.755, y: 1.72, z: -3.15, rotY: -Math.PI / 2 },
 ];
 
 interface FramedLightboxProps {
@@ -63,17 +63,14 @@ function FramedLightbox({
 }: FramedLightboxProps) {
   return (
     <group position={position} rotation={[0, rotY, 0]}>
-      {/* Dark matte-metal outer lightbox frame */}
       <mesh castShadow receiveShadow>
         <boxGeometry args={[width + 0.08, height + 0.08, 0.05]} />
         <meshStandardMaterial color="#161926" roughness={0.42} metalness={0.78} />
       </mesh>
-      {/* Subtle inner metallic bevel */}
       <mesh position={[0, 0, 0.015]}>
         <boxGeometry args={[width + 0.03, height + 0.03, 0.03]} />
         <meshStandardMaterial color="#2a3248" roughness={0.35} metalness={0.82} />
       </mesh>
-      {/* Vivid backlit arcade poster display */}
       <mesh position={[0, 0, 0.032]}>
         <planeGeometry args={[width, height]} />
         <meshStandardMaterial
@@ -103,8 +100,8 @@ export function WallArtworks() {
       {MURAL_PLACEMENTS.map((m) => (
         <FramedLightbox
           key={m.id}
-          width={2.1}
-          height={1.25}
+          width={2.05}
+          height={1.22}
           position={[m.x, m.y, m.z]}
           rotY={m.rotY}
           texture={textures.murals[m.id]}
@@ -114,8 +111,8 @@ export function WallArtworks() {
       {POSTER_PLACEMENTS.map((p) => (
         <FramedLightbox
           key={p.id}
-          width={1.25}
-          height={1.85}
+          width={1.18}
+          height={1.8}
           position={[p.x, p.y, p.z]}
           rotY={p.rotY}
           texture={textures.posters[p.id]}

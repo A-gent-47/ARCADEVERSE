@@ -25,8 +25,8 @@ export const GAMES_DATA: readonly GameMetadata[] = [
     plannedMilestone: 3,
     accentColor: "#9B5CFF",
     cabinetPlacement: {
-      wall: "back",
-      slotIndex: 0,
+      wall: "left",
+      slotIndex: 3,
       primaryGlow: "#9B5CFF",
       secondaryGlow: "#00E5FF",
     },
@@ -239,8 +239,8 @@ export const GAMES_DATA: readonly GameMetadata[] = [
     plannedMilestone: 2,
     accentColor: "#9B5CFF",
     cabinetPlacement: {
-      wall: "back",
-      slotIndex: 1,
+      wall: "right",
+      slotIndex: 3,
       primaryGlow: "#9B5CFF",
       secondaryGlow: "#FF4FA3",
     },

@@ -109,7 +109,7 @@ export function FirstPersonController({
     } else if (mode === "walk" && !walkTarget) {
       // Gently glide forward into the expanded hall
       autoWalkGoalRef.current = {
-        pos: new THREE.Vector3(0, CORRIDOR_BOUNDS.eyeHeight, 4.05),
+        pos: new THREE.Vector3(0, CORRIDOR_BOUNDS.eyeHeight, 4.15),
         yaw: 0,
         pitch: 0,
       };

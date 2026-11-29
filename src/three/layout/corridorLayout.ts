@@ -8,14 +8,14 @@ export const CORRIDOR_BOUNDS = {
   roomHeight: 4.4,
   walkMinX: -1.85,
   walkMaxX: 1.85,
-  walkMinZ: -5.85,
+  walkMinZ: -6.9,
   walkMaxZ: 5.45,
   eyeHeight: 1.58,
 } as const;
 
 export const HERO_CAMERA_POSE = {
   position: [0, 1.58, 5.25] as const,
-  target: [0, 1.72, -12] as const,
+  target: [0, 1.85, -24.5] as const,
 };
 
 export interface CabinetWorldTransform {
@@ -27,8 +27,7 @@ export interface CabinetWorldTransform {
   vantagePitch: number;
 }
 
-const SIDE_WALL_Z_SLOTS = [2.5, -0.2, -2.9] as const;
-const BACK_WALL_X_SLOTS = [-2.45, 2.45] as const;
+export const SIDE_WALL_Z_SLOTS = [3.1, 0.6, -1.9, -4.4] as const;
 
 function clampWalkX(x: number): number {
   return Math.max(CORRIDOR_BOUNDS.walkMinX, Math.min(CORRIDOR_BOUNDS.walkMaxX, x));
@@ -42,7 +41,7 @@ export function getCabinetTransform(game: GameMetadata): CabinetWorldTransform {
   const { wall, slotIndex } = game.cabinetPlacement;
 
   if (wall === "left") {
-    const z = SIDE_WALL_Z_SLOTS[slotIndex] ?? -0.2;
+    const z = SIDE_WALL_Z_SLOTS[slotIndex] ?? 0.6;
     const x = -3.05;
     const rotationY = Math.PI / 2;
     const vx = clampWalkX(x + 1.45);
@@ -60,7 +59,7 @@ export function getCabinetTransform(game: GameMetadata): CabinetWorldTransform {
   }
 
   if (wall === "right") {
-    const z = SIDE_WALL_Z_SLOTS[slotIndex] ?? -0.2;
+    const z = SIDE_WALL_Z_SLOTS[slotIndex] ?? 0.6;
     const x = 3.05;
     const rotationY = -Math.PI / 2;
     const vx = clampWalkX(x - 1.45);
@@ -77,9 +76,9 @@ export function getCabinetTransform(game: GameMetadata): CabinetWorldTransform {
     };
   }
 
-  const x = BACK_WALL_X_SLOTS[slotIndex] ?? 0;
-  const z = -7.35;
-  const rotationY = 0;
+  // Fallback for any legacy back-wall placement
+  const z = -7.2;
+  const x = slotIndex === 0 ? -2.2 : 2.2;
   const vx = clampWalkX(x);
   const vz = clampWalkZ(z + 1.5);
   const dx = x - vx;
@@ -87,7 +86,7 @@ export function getCabinetTransform(game: GameMetadata): CabinetWorldTransform {
   return {
     game,
     position: [x, 0, z],
-    rotationY,
+    rotationY: 0,
     vantagePosition: [vx, CORRIDOR_BOUNDS.eyeHeight, vz],
     vantageYaw: Math.atan2(-dx, -dz),
     vantagePitch: -0.04,

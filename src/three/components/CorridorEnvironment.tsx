@@ -5,7 +5,10 @@ import { MeshReflectorMaterial } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { VisualQuality } from "@/store/settingsStore";
-import { CORRIDOR_BOUNDS } from "@/three/layout/corridorLayout";
+import {
+  CORRIDOR_BOUNDS,
+  SIDE_WALL_Z_SLOTS,
+} from "@/three/layout/corridorLayout";
 import { createPosterTextures } from "@/three/materials/hallDetailTextures";
 
 interface CorridorEnvironmentProps {
@@ -343,9 +346,9 @@ const PARTICLE_COUNT_BY_QUALITY: Record<VisualQuality, number> = {
 
 const CEILING_FIXTURE_Z = [2.4, -0.8, -4.2] as const;
 const CEILING_ARCH_Z = [3.9, 0.9, -2.3, -5.5] as const;
-const SIDE_CABINET_Z = [2.5, -0.2, -2.9] as const;
-const VENT_Z = [4.4, -4.6] as const;
-const GUIDE_LED_Z = Array.from({ length: 10 }, (_, idx) => 4.4 - idx * 1.1);
+const SIDE_CABINET_Z = SIDE_WALL_Z_SLOTS;
+const VENT_Z = [5.0, -5.8] as const;
+const GUIDE_LED_Z = Array.from({ length: 12 }, (_, idx) => 4.4 - idx * 1.02);
 
 export function CorridorEnvironment({
   visualQuality,
@@ -527,8 +530,8 @@ export function CorridorEnvironment({
 
       {/* Low-Profile Recessed Brushed-Metal Cable Channels + Subtle Deck Pinpoint LEDs */}
       {[-1.75, 1.75].map((rx) => (
-        <mesh key={rx} position={[rx, 0.006, -0.6]} receiveShadow>
-          <boxGeometry args={[0.08, 0.012, 11.4]} />
+        <mesh key={rx} position={[rx, 0.006, -1.5]} receiveShadow>
+          <boxGeometry args={[0.08, 0.012, 12.2]} />
           <meshStandardMaterial color="#2a3144" roughness={0.38} metalness={0.76} />
         </mesh>
       ))}
@@ -692,31 +695,6 @@ export function CorridorEnvironment({
         })
       )}
 
-      {[-2.45, 2.45].map((bx, idx) => (
-        <group key={bx}>
-          <mesh position={[bx + (idx === 0 ? -0.42 : 0.42), 0.48, -8.58]}>
-            <boxGeometry args={[0.16, 0.2, 0.07]} />
-            <meshStandardMaterial color="#1e2434" roughness={0.5} metalness={0.6} />
-          </mesh>
-          <mesh position={[bx + (idx === 0 ? -0.42 : 0.42), 0.52, -8.54]}>
-            <boxGeometry args={[0.018, 0.018, 0.01]} />
-            <meshBasicMaterial
-              ref={(el) => {
-                junctionLedRefs.current[6 + idx] = el;
-              }}
-              color={idx === 0 ? "#22c55e" : "#38bdf8"}
-              transparent
-              opacity={0.85}
-              toneMapped={false}
-            />
-          </mesh>
-          <mesh position={[bx, 0.012, -8.1]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 0.85, 8]} />
-            <meshStandardMaterial color="#0b0d14" roughness={0.75} metalness={0.25} />
-          </mesh>
-        </group>
-      ))}
-
       {/* ==================== DEEP ARCHITECTURAL ORBITAL CEILING (Y = 4.4) ==================== */}
       <mesh
         position={[0, height, centerZ]}
@@ -855,22 +833,22 @@ export function CorridorEnvironment({
         </group>
       ))}
 
-      {/* Subtle Suspended Hall Sign Near Rear Arch */}
-      <group position={[0, 3.65, -6.2]}>
-        <mesh position={[-1.4, 0.38, 0]}>
-          <cylinderGeometry args={[0.014, 0.014, 0.76, 8]} />
+      {/* Subtle Suspended Hall Sign High Above Observation Window (Y = 4.02, Z = -6.8) */}
+      <group position={[0, 4.02, -6.8]}>
+        <mesh position={[-1.4, 0.2, 0]}>
+          <cylinderGeometry args={[0.014, 0.014, 0.4, 8]} />
           <meshStandardMaterial color="#283044" roughness={0.36} metalness={0.78} />
         </mesh>
-        <mesh position={[1.4, 0.38, 0]}>
-          <cylinderGeometry args={[0.014, 0.014, 0.76, 8]} />
+        <mesh position={[1.4, 0.2, 0]}>
+          <cylinderGeometry args={[0.014, 0.014, 0.4, 8]} />
           <meshStandardMaterial color="#283044" roughness={0.36} metalness={0.78} />
         </mesh>
         <mesh castShadow>
-          <boxGeometry args={[3.15, 0.34, 0.05]} />
+          <boxGeometry args={[3.15, 0.3, 0.05]} />
           <meshStandardMaterial color="#181c29" roughness={0.4} metalness={0.76} />
         </mesh>
         <mesh position={[0, 0, 0.028]}>
-          <planeGeometry args={[3.04, 0.27]} />
+          <planeGeometry args={[3.04, 0.24]} />
           <meshBasicMaterial map={textures.posters.hallSign} toneMapped={false} />
         </mesh>
       </group>

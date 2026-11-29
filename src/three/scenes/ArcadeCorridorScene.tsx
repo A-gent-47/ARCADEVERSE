@@ -262,7 +262,10 @@ function CorridorWorld({
 
       <WallArtworks />
 
-      <SpaceViewport reducedMotion={reducedMotion} />
+      <SpaceViewport
+        visualQuality={visualQuality}
+        reducedMotion={reducedMotion}
+      />
 
       {cabinets.map((cab) => (
         <ArcadeCabinet
