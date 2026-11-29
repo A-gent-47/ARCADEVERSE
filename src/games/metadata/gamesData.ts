@@ -10,9 +10,9 @@ export const GAMES_DATA: readonly GameMetadata[] = [
     category: "Board",
     difficulty: "Casual",
     controls: [
-      { keys: "Space / Click", action: "Roll holographic die" },
-      { keys: "1 - 4 / Click", action: "Select highlighted token" },
-      { keys: "Tab", action: "Inspect opponent trajectories" },
+      { keys: "Space / Enter / Click", action: "Roll holographic die" },
+      { keys: "A / D / Left / Right", action: "Cycle highlighted token" },
+      { keys: "R", action: "Restart match" },
     ],
     instructions: [
       "Roll a 6 on the cyber-die to deploy a token from your home yard onto the circuit.",
@@ -21,7 +21,7 @@ export const GAMES_DATA: readonly GameMetadata[] = [
       "Guide all four tokens into your central home column on an exact roll to claim victory.",
     ],
     estimatedSession: "10-20 min",
-    playable: false,
+    playable: true,
     plannedMilestone: 3,
     accentColor: "#9B5CFF",
     cabinetPlacement: {
@@ -205,7 +205,7 @@ export const GAMES_DATA: readonly GameMetadata[] = [
       "Keep the ball above the bottom void until every destructible block is cleared.",
     ],
     estimatedSession: "5-10 min",
-    playable: false,
+    playable: true,
     plannedMilestone: 3,
     accentColor: "#FF4FA3",
     cabinetPlacement: {

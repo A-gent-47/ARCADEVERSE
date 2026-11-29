@@ -52,7 +52,7 @@ const ATTRACT_FPS_BY_QUALITY: Record<VisualQuality, number> = {
   high: 18,
 };
 
-const PRACTICAL_FIXTURE_Z = [2.4, -0.8, -4.2] as const;
+const PRACTICAL_FIXTURE_Z = [1.6, -1.6, -4.8] as const;
 
 interface TargetedSpotLightProps {
   position: [number, number, number];
@@ -239,17 +239,17 @@ function CorridorWorld({
 
       {/* Short-Range Screen Bounce Lights Beside Left & Right Rows */}
       <pointLight
-        position={[-2.0, 1.8, -0.2]}
+        position={[-2.0, 1.8, -2.5]}
         color="#22d3ee"
         intensity={8.0}
-        distance={5.8}
+        distance={7.2}
         decay={2}
       />
       <pointLight
-        position={[2.0, 1.8, -0.2]}
+        position={[2.0, 1.8, -2.5]}
         color="#f43f97"
         intensity={8.0}
-        distance={5.8}
+        distance={7.2}
         decay={2}
       />
 
@@ -360,7 +360,7 @@ export function ArcadeCorridorScene({
       frameloop={paused ? "never" : "always"}
       shadows="percentage"
       dpr={dpr}
-      camera={{ fov: 58, near: 0.1, far: 120, position: [0, 1.58, 5.25] }}
+      camera={{ fov: 58, near: 0.1, far: 120, position: [0, 1.58, 5.55] }}
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,

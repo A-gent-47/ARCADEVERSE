@@ -138,9 +138,9 @@ export function FirstPersonController({
         onNearestCabinetChange(null);
       }
     } else if (mode === "walk" && !walkTarget) {
-      // Gently glide forward into the expanded hall
+      // Gently glide forward just inside the entrance so all 8 cabinets lie visibly ahead
       autoWalkGoalRef.current = {
-        pos: new THREE.Vector3(0, CORRIDOR_BOUNDS.eyeHeight, 4.15),
+        pos: new THREE.Vector3(0, CORRIDOR_BOUNDS.eyeHeight, 5.3),
         yaw: 0,
         pitch: 0,
       };

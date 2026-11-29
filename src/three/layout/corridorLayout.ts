@@ -9,12 +9,12 @@ export const CORRIDOR_BOUNDS = {
   walkMinX: -1.85,
   walkMaxX: 1.85,
   walkMinZ: -6.9,
-  walkMaxZ: 5.45,
+  walkMaxZ: 5.65,
   eyeHeight: 1.58,
 } as const;
 
 export const HERO_CAMERA_POSE = {
-  position: [0, 1.58, 5.25] as const,
+  position: [0, 1.58, 5.55] as const,
   target: [0, 1.85, -24.5] as const,
 };
 
@@ -27,7 +27,7 @@ export interface CabinetWorldTransform {
   vantagePitch: number;
 }
 
-export const SIDE_WALL_Z_SLOTS = [3.1, 0.6, -1.9, -4.4] as const;
+export const SIDE_WALL_Z_SLOTS = [0.85, -1.45, -3.75, -6.05] as const;
 
 function clampWalkX(x: number): number {
   return Math.max(CORRIDOR_BOUNDS.walkMinX, Math.min(CORRIDOR_BOUNDS.walkMaxX, x));

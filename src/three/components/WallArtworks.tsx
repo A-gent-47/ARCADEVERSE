@@ -25,25 +25,25 @@ interface VerticalPosterPlacement {
 }
 
 const MURAL_PLACEMENTS: readonly MuralPlacement[] = [
-  // Left wall upper oversized murals (2.05 x 1.22) spaced above 4-cabinet row
-  { id: "web-slinger-skyline", x: -3.755, y: 3.42, z: 3.1, rotY: Math.PI / 2 },
-  { id: "space-invaders-siege", x: -3.755, y: 3.42, z: 0.1, rotY: Math.PI / 2 },
-  { id: "controller-blueprint", x: -3.755, y: 3.42, z: -3.1, rotY: Math.PI / 2 },
-  // Right wall upper oversized murals (2.05 x 1.22) spaced above 4-cabinet row
-  { id: "retro-fighter-duel", x: 3.755, y: 3.42, z: 3.1, rotY: -Math.PI / 2 },
-  { id: "brick-breaker-prism", x: 3.755, y: 3.42, z: 0.1, rotY: -Math.PI / 2 },
-  { id: "maze-chomp-retro", x: 3.755, y: 3.42, z: -3.1, rotY: -Math.PI / 2 },
+  // Left wall upper oversized murals (2.05 x 1.22) spaced above forward 4-cabinet row
+  { id: "web-slinger-skyline", x: -3.755, y: 3.42, z: 0.25, rotY: Math.PI / 2 },
+  { id: "space-invaders-siege", x: -3.755, y: 3.42, z: -2.6, rotY: Math.PI / 2 },
+  { id: "controller-blueprint", x: -3.755, y: 3.42, z: -5.45, rotY: Math.PI / 2 },
+  // Right wall upper oversized murals (2.05 x 1.22) spaced above forward 4-cabinet row
+  { id: "retro-fighter-duel", x: 3.755, y: 3.42, z: 0.25, rotY: -Math.PI / 2 },
+  { id: "brick-breaker-prism", x: 3.755, y: 3.42, z: -2.6, rotY: -Math.PI / 2 },
+  { id: "maze-chomp-retro", x: 3.755, y: 3.42, z: -5.45, rotY: -Math.PI / 2 },
 ];
 
 const POSTER_PLACEMENTS: readonly VerticalPosterPlacement[] = [
-  // Left wall tall vertical posters (1.18 x 1.8) tucked cleanly in bays between the 4 cabinets
-  { id: "spider-mask-pop", x: -3.755, y: 1.72, z: 1.85, rotY: Math.PI / 2 },
-  { id: "cyber-snake", x: -3.755, y: 1.72, z: -0.65, rotY: Math.PI / 2 },
-  { id: "flappy-neon-wing", x: -3.755, y: 1.72, z: -3.15, rotY: Math.PI / 2 },
-  // Right wall tall vertical posters (1.18 x 1.8) tucked cleanly in bays between the 4 cabinets
-  { id: "graffiti-spider-emblem", x: 3.755, y: 1.72, z: 1.85, rotY: -Math.PI / 2 },
-  { id: "tetris-monolith", x: 3.755, y: 1.72, z: -0.65, rotY: -Math.PI / 2 },
-  { id: "arcadeverse-insert-coin", x: 3.755, y: 1.72, z: -3.15, rotY: -Math.PI / 2 },
+  // Left wall tall vertical posters (0.98 x 1.8) centered in bays between the 4 cabinets
+  { id: "spider-mask-pop", x: -3.755, y: 1.72, z: -0.3, rotY: Math.PI / 2 },
+  { id: "cyber-snake", x: -3.755, y: 1.72, z: -2.6, rotY: Math.PI / 2 },
+  { id: "flappy-neon-wing", x: -3.755, y: 1.72, z: -4.9, rotY: Math.PI / 2 },
+  // Right wall tall vertical posters (0.98 x 1.8) centered in bays between the 4 cabinets
+  { id: "graffiti-spider-emblem", x: 3.755, y: 1.72, z: -0.3, rotY: -Math.PI / 2 },
+  { id: "tetris-monolith", x: 3.755, y: 1.72, z: -2.6, rotY: -Math.PI / 2 },
+  { id: "arcadeverse-insert-coin", x: 3.755, y: 1.72, z: -4.9, rotY: -Math.PI / 2 },
 ];
 
 interface FramedLightboxProps {
@@ -111,7 +111,7 @@ export function WallArtworks() {
       {POSTER_PLACEMENTS.map((p) => (
         <FramedLightbox
           key={p.id}
-          width={1.18}
+          width={0.98}
           height={1.8}
           position={[p.x, p.y, p.z]}
           rotY={p.rotY}

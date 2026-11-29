@@ -338,17 +338,293 @@ function createRadialLightPoolTexture(): THREE.CanvasTexture {
   return texture;
 }
 
+function createAirlockDoorLeafTextures(side: "left" | "right"): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
+  const W = 512;
+  const H = 896;
+  const isLeft = side === "left";
+
+  const mapCanvas = document.createElement("canvas");
+  mapCanvas.width = W;
+  mapCanvas.height = H;
+  const ctx = mapCanvas.getContext("2d");
+
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = W;
+  bumpCanvas.height = H;
+  const bCtx = bumpCanvas.getContext("2d");
+
+  if (ctx && bCtx) {
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    if (isLeft) {
+      grad.addColorStop(0, "#0b0e1b");
+      grad.addColorStop(0.45, "#111629");
+      grad.addColorStop(1, "#0d1121");
+    } else {
+      grad.addColorStop(0, "#0d1121");
+      grad.addColorStop(0.55, "#111629");
+      grad.addColorStop(1, "#0b0e1b");
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    bCtx.fillStyle = "rgb(175, 175, 175)";
+    bCtx.fillRect(0, 0, W, H);
+
+    const rand = createSeededRandom(isLeft ? 88101 : 88102);
+    for (let i = 0; i < 420; i++) {
+      const gx = rand() * W;
+      const gy = rand() * H;
+      const gw = 10 + rand() * 34;
+      ctx.fillStyle =
+        rand() > 0.5 ? "rgba(255, 255, 255, 0.015)" : "rgba(3, 5, 12, 0.14)";
+      ctx.fillRect(gx, gy, gw, 1.5);
+      bCtx.fillStyle = rand() > 0.5 ? "rgb(192,192,192)" : "rgb(155,155,155)";
+      bCtx.fillRect(gx, gy, gw, 1.5);
+    }
+
+    // Main horizontal & vertical recessed panel seams
+    ctx.strokeStyle = "#060811";
+    ctx.lineWidth = 4;
+    bCtx.strokeStyle = "rgb(50, 50, 50)";
+    bCtx.lineWidth = 4;
+    for (const sy of [190, 448, 706]) {
+      ctx.beginPath();
+      ctx.moveTo(16, sy);
+      ctx.lineTo(W - 16, sy);
+      ctx.stroke();
+
+      bCtx.beginPath();
+      bCtx.moveTo(16, sy);
+      bCtx.lineTo(W - 16, sy);
+      bCtx.stroke();
+    }
+
+    // Outer frame bevel border
+    ctx.strokeStyle = "#1d243c";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(18, 18, W - 36, H - 36);
+    bCtx.strokeStyle = "rgb(220, 220, 220)";
+    bCtx.lineWidth = 3;
+    bCtx.strokeRect(18, 18, W - 36, H - 36);
+
+    // Subtle diagonal hazard/tech trim band near lower skirt
+    const bandY = 742;
+    const bandH = 44;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(36, bandY, W - 72, bandH);
+    ctx.clip();
+    ctx.fillStyle = "#080b16";
+    ctx.fillRect(36, bandY, W - 72, bandH);
+    const dir = isLeft ? 1 : -1;
+    for (let sx = -60; sx < W + 60; sx += 32) {
+      ctx.fillStyle = "rgba(0, 229, 255, 0.22)";
+      ctx.beginPath();
+      ctx.moveTo(sx, bandY + bandH);
+      ctx.lineTo(sx + 14, bandY + bandH);
+      ctx.lineTo(sx + 14 + dir * 24, bandY);
+      ctx.lineTo(sx + dir * 24, bandY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Subtle upper diagonal tech chevron trim
+    ctx.strokeStyle = "rgba(139, 92, 246, 0.38)";
+    ctx.lineWidth = 3;
+    const innerEdge = isLeft ? W - 26 : 26;
+    const towardOuter = isLeft ? -1 : 1;
+    for (let k = 0; k < 3; k++) {
+      const cy = 260 + k * 28;
+      ctx.beginPath();
+      ctx.moveTo(innerEdge, cy);
+      ctx.lineTo(innerEdge + towardOuter * 44, cy - 20);
+      ctx.lineTo(innerEdge + towardOuter * 96, cy - 20);
+      ctx.stroke();
+    }
+
+    // Center-seam inner edge highlight & lock ticks
+    ctx.fillStyle = "rgba(0, 229, 255, 0.28)";
+    ctx.fillRect(isLeft ? W - 8 : 0, 24, 8, H - 48);
+
+    ctx.fillStyle = "#26314f";
+    for (let ry = 48; ry <= H - 48; ry += 120) {
+      ctx.fillRect(30, ry, 6, 6);
+      ctx.fillRect(W - 36, ry, 6, 6);
+    }
+
+    // Bottom floor AO
+    const botAo = ctx.createLinearGradient(0, H, 0, H - 90);
+    botAo.addColorStop(0, "rgba(2, 3, 8, 0.78)");
+    botAo.addColorStop(1, "rgba(2, 3, 8, 0)");
+    ctx.fillStyle = botAo;
+    ctx.fillRect(0, H - 90, W, 90);
+  }
+
+  const map = new THREE.CanvasTexture(mapCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.needsUpdate = true;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.needsUpdate = true;
+
+  return { map, bumpMap };
+}
+
+function createAirlockHeaderTexture(): THREE.CanvasTexture {
+  const W = 1024;
+  const H = 224;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#050914");
+    bg.addColorStop(0.5, "#0b1328");
+    bg.addColorStop(1, "#050914");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle scanline texture
+    ctx.fillStyle = "rgba(0, 229, 255, 0.045)";
+    for (let y = 0; y < H; y += 6) {
+      ctx.fillRect(0, y, W, 2);
+    }
+
+    // Radial cyan center backlight glow
+    const glow = ctx.createRadialGradient(W / 2, H / 2, 24, W / 2, H / 2, 420);
+    glow.addColorStop(0, "rgba(0, 229, 255, 0.20)");
+    glow.addColorStop(0.6, "rgba(106, 76, 255, 0.10)");
+    glow.addColorStop(1, "rgba(5, 9, 20, 0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Crisp outer cyan & inner violet tech borders
+    ctx.strokeStyle = "#00e5ff";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
+
+    ctx.strokeStyle = "rgba(139, 92, 246, 0.72)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(22, 22, W - 44, H - 44);
+
+    // Corner chevron ticks
+    ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(36, 36, 28, 4);
+    ctx.fillRect(36, 36, 4, 24);
+    ctx.fillRect(W - 64, 36, 28, 4);
+    ctx.fillRect(W - 40, 36, 4, 24);
+    ctx.fillRect(36, H - 40, 28, 4);
+    ctx.fillRect(36, H - 60, 4, 24);
+    ctx.fillRect(W - 64, H - 40, 28, 4);
+    ctx.fillRect(W - 40, H - 60, 4, 24);
+
+    // Side orbital accent bars
+    ctx.fillStyle = "#8b5cf6";
+    ctx.fillRect(68, H / 2 - 22, 6, 44);
+    ctx.fillRect(W - 74, H / 2 - 22, 6, 44);
+    ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(82, H / 2 - 14, 4, 28);
+    ctx.fillRect(W - 86, H / 2 - 14, 4, 28);
+
+    // Bold neon cyan/white title
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "#00e5ff";
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = "#ecfeff";
+    ctx.font = "900 72px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillText("A R C A D E V E R S E", W / 2, 92);
+
+    // Subtitle
+    ctx.shadowColor = "#00e5ff";
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#67e8f9";
+    ctx.font = "700 22px monospace";
+    ctx.fillText("ORBITAL DECK 01 // 8 MACHINES ONLINE", W / 2, 162);
+    ctx.shadowBlur = 0;
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createAirlockAccessPanelTexture(): THREE.CanvasTexture {
+  const W = 256;
+  const H = 320;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    ctx.fillStyle = "#060b18";
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.strokeStyle = "#00e5ff";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(8, 8, W - 16, H - 16);
+
+    ctx.fillStyle = "rgba(0, 229, 255, 0.14)";
+    ctx.fillRect(16, 18, W - 32, 34);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "bold 18px monospace";
+    ctx.fillText("AIRLOCK CTRL", W / 2, 41);
+
+    // Biometric / keycard reticle box
+    ctx.strokeStyle = "rgba(0, 229, 255, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(42, 74, W - 84, 118);
+
+    ctx.strokeStyle = "#ff4fa3";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(W / 2, 133, 30, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(W / 2 - 14, 131, 28, 4);
+    ctx.fillRect(W / 2 - 2, 119, 4, 28);
+
+    // Telemetry bars
+    ctx.fillStyle = "#00e5ff";
+    ctx.fillRect(32, 218, 128, 10);
+    ctx.fillStyle = "#ff4fa3";
+    ctx.fillRect(32, 238, 92, 10);
+    ctx.fillStyle = "rgba(0, 229, 255, 0.5)";
+    ctx.fillRect(32, 258, 168, 8);
+
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "bold 14px monospace";
+    ctx.fillText("DECK 01 SEALED", W / 2, 294);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 const PARTICLE_COUNT_BY_QUALITY: Record<VisualQuality, number> = {
   low: 25,
   medium: 80,
   high: 160,
 };
 
-const CEILING_FIXTURE_Z = [2.4, -0.8, -4.2] as const;
-const CEILING_ARCH_Z = [3.9, 0.9, -2.3, -5.5] as const;
+const CEILING_FIXTURE_Z = [1.6, -1.6, -4.8] as const;
+const CEILING_ARCH_Z = [3.4, 0.0, -3.2, -6.2] as const;
 const SIDE_CABINET_Z = SIDE_WALL_Z_SLOTS;
-const VENT_Z = [5.0, -5.8] as const;
-const GUIDE_LED_Z = Array.from({ length: 12 }, (_, idx) => 4.4 - idx * 1.02);
+const VENT_Z = [4.8, -7.2] as const;
+const GUIDE_LED_Z = Array.from({ length: 12 }, (_, idx) => 4.2 - idx * 1.05);
 
 export function CorridorEnvironment({
   visualQuality,
@@ -358,11 +634,14 @@ export function CorridorEnvironment({
   const guideLedMatRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
   const junctionLedRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
   const ribLedRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
+  const accessStatusRefs = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
 
   const textures = useMemo(() => {
     const floor = createOrbitalDeckFloorTextures();
     const wall = createWallBulkheadTextures();
     const posters = createPosterTextures();
+    const airlockDoorLeft = createAirlockDoorLeafTextures("left");
+    const airlockDoorRight = createAirlockDoorLeafTextures("right");
     return {
       floorMap: floor.map,
       floorRough: floor.roughnessMap,
@@ -373,6 +652,12 @@ export function CorridorEnvironment({
       wallBump: wall.bumpMap,
       haze: createSoftHazeTexture(),
       lightPool: createRadialLightPoolTexture(),
+      airlockDoorLeftMap: airlockDoorLeft.map,
+      airlockDoorLeftBump: airlockDoorLeft.bumpMap,
+      airlockDoorRightMap: airlockDoorRight.map,
+      airlockDoorRightBump: airlockDoorRight.bumpMap,
+      airlockHeader: createAirlockHeaderTexture(),
+      airlockPanel: createAirlockAccessPanelTexture(),
       posters,
     };
   }, []);
@@ -388,6 +673,12 @@ export function CorridorEnvironment({
       textures.wallBump.dispose();
       textures.haze.dispose();
       textures.lightPool.dispose();
+      textures.airlockDoorLeftMap.dispose();
+      textures.airlockDoorLeftBump.dispose();
+      textures.airlockDoorRightMap.dispose();
+      textures.airlockDoorRightBump.dispose();
+      textures.airlockHeader.dispose();
+      textures.airlockPanel.dispose();
       textures.posters.dispose();
     };
   }, [textures]);
@@ -480,6 +771,14 @@ export function CorridorEnvironment({
         : Math.sin(t * 1.4 + i * 1.7) > 0.1
           ? 0.85
           : 0.15;
+    }
+
+    for (let i = 0; i < accessStatusRefs.current.length; i++) {
+      const mat = accessStatusRefs.current[i];
+      if (!mat) continue;
+      mat.opacity = reducedMotion
+        ? 0.85
+        : 0.52 + 0.48 * (0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.1));
     }
   });
 
@@ -607,22 +906,299 @@ export function CorridorEnvironment({
         />
       </mesh>
 
-      {/* Entrance Rear Wall (Z = +6.8) */}
-      <mesh
-        position={[0, height / 2, CORRIDOR_BOUNDS.roomMaxZ]}
-        rotation={[0, Math.PI, 0]}
-        receiveShadow
-      >
-        <planeGeometry args={[roomWidth, height]} />
-        <meshStandardMaterial
-          map={textures.wallMap}
-          roughnessMap={textures.wallRough}
-          bumpMap={textures.wallBump}
-          bumpScale={0.04}
-          roughness={0.86}
-          metalness={0.12}
+      {/* ==================== CYBERPUNK ORBITAL AIRLOCK ENTRANCE (Z = +6.8) ==================== */}
+      <group position={[0, 0, CORRIDOR_BOUNDS.roomMaxZ]} rotation={[0, Math.PI, 0]}>
+        {/* Lightweight entrance key light casting depth onto bulkhead pillars, doors & front floor tiles */}
+        <pointLight
+          position={[0, 3.05, 0.85]}
+          color="#00d8ff"
+          intensity={1.8}
+          distance={9}
+          decay={2}
+          castShadow={false}
         />
-      </mesh>
+
+        {/* Back Seal Plate */}
+        <mesh position={[0, height / 2, 0.01]} receiveShadow>
+          <planeGeometry args={[roomWidth, height]} />
+          <meshStandardMaterial color="#080b15" roughness={0.7} metalness={0.45} />
+        </mesh>
+
+        {/* Outer Flanking Layered Dark-Slate Bulkhead Wings */}
+        {([-1, 1] as const).map((side) => (
+          <group key={`wing-${side}`}>
+            <mesh position={[side * 2.85, height / 2, 0.11]} receiveShadow>
+              <boxGeometry args={[1.88, height - 0.02, 0.2]} />
+              <meshStandardMaterial
+                map={textures.wallMap}
+                roughnessMap={textures.wallRough}
+                bumpMap={textures.wallBump}
+                bumpScale={0.03}
+                color="#0e1120"
+                roughness={0.55}
+                metalness={0.65}
+              />
+            </mesh>
+            {[0.46, 1.72, 3.12].map((ry) => (
+              <mesh key={ry} position={[side * 2.85, ry, 0.22]} receiveShadow>
+                <boxGeometry args={[1.84, 0.09, 0.04]} />
+                <meshStandardMaterial color="#151b30" roughness={0.48} metalness={0.72} />
+              </mesh>
+            ))}
+            <mesh position={[side * 2.85, 0.16, 0.22]} receiveShadow>
+              <boxGeometry args={[1.88, 0.32, 0.06]} />
+              <meshStandardMaterial color="#1b202e" roughness={0.62} metalness={0.48} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* Angled Vertical Bulkhead Pillars + Flanking Access Panels */}
+        {([-1, 1] as const).map((side, sideIdx) => (
+          <group
+            key={`pillar-${side}`}
+            position={[side * 1.78, 2.18, 0.23]}
+            rotation={[0, -side * 0.26, 0]}
+          >
+            <mesh castShadow receiveShadow>
+              <boxGeometry args={[0.64, 4.36, 0.34]} />
+              <meshStandardMaterial color="#0e1120" roughness={0.55} metalness={0.65} />
+            </mesh>
+            {/* Front vertical armor spine */}
+            <mesh position={[0, 0, 0.18]} receiveShadow>
+              <boxGeometry args={[0.16, 4.18, 0.05]} />
+              <meshStandardMaterial color="#171e34" roughness={0.42} metalness={0.76} />
+            </mesh>
+            {/* Pillar base plinth */}
+            <mesh position={[0, -2.01, 0.02]} receiveShadow>
+              <boxGeometry args={[0.72, 0.34, 0.4]} />
+              <meshStandardMaterial color="#14192a" roughness={0.55} metalness={0.65} />
+            </mesh>
+
+            {/* Compact Wall-Mounted Terminal / Keycard Access Panel */}
+            <group position={[0, -0.78, 0.215]}>
+              <mesh>
+                <boxGeometry args={[0.32, 0.48, 0.055]} />
+                <meshStandardMaterial color="#14192b" roughness={0.42} metalness={0.75} />
+              </mesh>
+              <mesh position={[0, 0.055, 0.03]}>
+                <planeGeometry args={[0.24, 0.29]} />
+                <meshStandardMaterial
+                  map={textures.airlockPanel}
+                  emissiveMap={textures.airlockPanel}
+                  emissive="#ffffff"
+                  emissiveIntensity={1.1}
+                  roughness={0.25}
+                  metalness={0.1}
+                  toneMapped={false}
+                />
+              </mesh>
+              {/* Keycard slot */}
+              <mesh position={[-0.04, -0.14, 0.03]}>
+                <boxGeometry args={[0.14, 0.022, 0.016]} />
+                <meshStandardMaterial color="#060811" roughness={0.8} metalness={0.3} />
+              </mesh>
+              {/* Emissive status bars in #00E5FF and #FF4FA3 */}
+              <mesh position={[0.075, -0.125, 0.032]}>
+                <boxGeometry args={[0.06, 0.014, 0.01]} />
+                <meshBasicMaterial
+                  ref={(el) => {
+                    accessStatusRefs.current[sideIdx * 2] = el;
+                  }}
+                  color="#00E5FF"
+                  transparent
+                  opacity={0.9}
+                  toneMapped={false}
+                />
+              </mesh>
+              <mesh position={[0.075, -0.155, 0.032]}>
+                <boxGeometry args={[0.06, 0.014, 0.01]} />
+                <meshBasicMaterial
+                  ref={(el) => {
+                    accessStatusRefs.current[sideIdx * 2 + 1] = el;
+                  }}
+                  color="#FF4FA3"
+                  transparent
+                  opacity={0.85}
+                  toneMapped={false}
+                />
+              </mesh>
+            </group>
+          </group>
+        ))}
+
+        {/* Recessed Central Double-Door Bay Lining, Seam Void & Threshold Sill */}
+        <mesh position={[0, 1.56, 0.025]}>
+          <planeGeometry args={[2.86, 3.12]} />
+          <meshStandardMaterial color="#04060c" roughness={0.9} metalness={0.2} />
+        </mesh>
+        {([-1, 1] as const).map((side) => (
+          <mesh key={`jamb-${side}`} position={[side * 1.39, 1.56, 0.14]} receiveShadow>
+            <boxGeometry args={[0.1, 3.12, 0.24]} />
+            <meshStandardMaterial color="#0e1120" roughness={0.55} metalness={0.65} />
+          </mesh>
+        ))}
+        <mesh position={[0, 3.06, 0.14]} receiveShadow>
+          <boxGeometry args={[2.88, 0.12, 0.26]} />
+          <meshStandardMaterial color="#0e1120" roughness={0.55} metalness={0.65} />
+        </mesh>
+        {/* Chamfered upper bay gussets */}
+        {([-1, 1] as const).map((side) => (
+          <mesh
+            key={`gusset-${side}`}
+            position={[side * 1.24, 2.82, 0.16]}
+            rotation={[0, 0, side * (Math.PI / 4)]}
+          >
+            <boxGeometry args={[0.42, 0.42, 0.22]} />
+            <meshStandardMaterial color="#0e1120" roughness={0.55} metalness={0.65} />
+          </mesh>
+        ))}
+
+        {/* Threshold sill plate + subtle floor lip */}
+        <mesh position={[0, 0.022, 0.19]} receiveShadow>
+          <boxGeometry args={[2.96, 0.044, 0.34]} />
+          <meshStandardMaterial color="#181f33" roughness={0.46} metalness={0.72} />
+        </mesh>
+        <mesh position={[0, 0.011, 0.39]} receiveShadow>
+          <boxGeometry args={[2.88, 0.022, 0.1]} />
+          <meshStandardMaterial color="#121728" roughness={0.52} metalness={0.66} />
+        </mesh>
+        <mesh position={[0, 0.045, 0.27]}>
+          <boxGeometry args={[2.54, 0.004, 0.024]} />
+          <meshStandardMaterial
+            color="#00e5ff"
+            emissive="#00e5ff"
+            emissiveIntensity={1.35}
+            toneMapped={false}
+          />
+        </mesh>
+
+        {/* Twin Bevelled Sci-Fi Blast Doors with Crisp Vertical Center Seam */}
+        {([-1, 1] as const).map((side) => {
+          const isLeft = side < 0;
+          return (
+            <group key={`door-${side}`} position={[side * 0.665, 1.53, 0.08]}>
+              <mesh receiveShadow>
+                <boxGeometry args={[1.31, 2.94, 0.075]} />
+                <meshStandardMaterial
+                  map={isLeft ? textures.airlockDoorLeftMap : textures.airlockDoorRightMap}
+                  bumpMap={isLeft ? textures.airlockDoorLeftBump : textures.airlockDoorRightBump}
+                  bumpScale={0.026}
+                  roughness={0.52}
+                  metalness={0.66}
+                />
+              </mesh>
+              {/* Raised bevelled upper & lower door armor plates */}
+              <mesh position={[0, 0.72, 0.044]} receiveShadow>
+                <boxGeometry args={[1.04, 0.94, 0.026]} />
+                <meshStandardMaterial color="#12172b" roughness={0.5} metalness={0.68} />
+              </mesh>
+              <mesh position={[0, -0.74, 0.044]} receiveShadow>
+                <boxGeometry args={[1.04, 0.92, 0.026]} />
+                <meshStandardMaterial color="#12172b" roughness={0.5} metalness={0.68} />
+              </mesh>
+              {/* Interlocking center-seam mechanical seal latch */}
+              <mesh position={[-side * 0.51, 0.02, 0.048]} receiveShadow>
+                <boxGeometry args={[0.22, 0.34, 0.038]} />
+                <meshStandardMaterial color="#1e2742" roughness={0.38} metalness={0.78} />
+              </mesh>
+              <mesh position={[-side * 0.55, 0.02, 0.07]}>
+                <boxGeometry args={[0.028, 0.14, 0.01]} />
+                <meshStandardMaterial
+                  color="#00e5ff"
+                  emissive="#00e5ff"
+                  emissiveIntensity={1.6}
+                  toneMapped={false}
+                />
+              </mesh>
+            </group>
+          );
+        })}
+
+        {/* Glowing Cyan / Violet Neon Arch Framing the Recessed Doorway */}
+        <group>
+          {/* Outer Cyan Octagonal Arch */}
+          <mesh position={[-1.41, 1.32, 0.265]}>
+            <boxGeometry args={[0.036, 2.54, 0.036]} />
+            <meshStandardMaterial color="#00e5ff" emissive="#00e5ff" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[1.41, 1.32, 0.265]}>
+            <boxGeometry args={[0.036, 2.54, 0.036]} />
+            <meshStandardMaterial color="#00e5ff" emissive="#00e5ff" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[-1.23, 2.75, 0.265]} rotation={[0, 0, -Math.PI / 4]}>
+            <boxGeometry args={[0.036, 0.52, 0.036]} />
+            <meshStandardMaterial color="#00e5ff" emissive="#00e5ff" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[1.23, 2.75, 0.265]} rotation={[0, 0, Math.PI / 4]}>
+            <boxGeometry args={[0.036, 0.52, 0.036]} />
+            <meshStandardMaterial color="#00e5ff" emissive="#00e5ff" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 2.93, 0.265]}>
+            <boxGeometry args={[2.16, 0.036, 0.036]} />
+            <meshStandardMaterial color="#00e5ff" emissive="#00e5ff" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+
+          {/* Inner Violet Accent Arch */}
+          <mesh position={[-1.34, 1.3, 0.245]}>
+            <boxGeometry args={[0.022, 2.48, 0.022]} />
+            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[1.34, 1.3, 0.245]}>
+            <boxGeometry args={[0.022, 2.48, 0.022]} />
+            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[-1.175, 2.69, 0.245]} rotation={[0, 0, -Math.PI / 4]}>
+            <boxGeometry args={[0.022, 0.48, 0.022]} />
+            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[1.175, 2.69, 0.245]} rotation={[0, 0, Math.PI / 4]}>
+            <boxGeometry args={[0.022, 0.48, 0.022]} />
+            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 2.86, 0.245]}>
+            <boxGeometry args={[2.04, 0.022, 0.022]} />
+            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+        </group>
+
+        {/* Upper Bulkhead Lintel + Backlit Overhead Entrance Header Sign */}
+        <mesh position={[0, 3.74, 0.22]} receiveShadow>
+          <boxGeometry args={[3.28, 1.28, 0.26]} />
+          <meshStandardMaterial color="#0e1120" roughness={0.55} metalness={0.65} />
+        </mesh>
+        <mesh position={[0, 4.3, 0.28]} receiveShadow>
+          <boxGeometry args={[3.42, 0.18, 0.34]} />
+          <meshStandardMaterial color="#151b30" roughness={0.46} metalness={0.72} />
+        </mesh>
+
+        {/* Backlit Entrance Header Sign Box */}
+        <group position={[0, 3.44, 0.38]}>
+          <mesh castShadow>
+            <boxGeometry args={[2.78, 0.56, 0.1]} />
+            <meshStandardMaterial color="#0b0f1d" roughness={0.42} metalness={0.76} />
+          </mesh>
+          <mesh position={[0, 0.285, 0.02]}>
+            <boxGeometry args={[2.74, 0.014, 0.016]} />
+            <meshStandardMaterial color="#00e5ff" emissive="#00e5ff" emissiveIntensity={1.5} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, -0.285, 0.02]}>
+            <boxGeometry args={[2.74, 0.014, 0.016]} />
+            <meshStandardMaterial color="#8b5cf6" emissive="#8b5cf6" emissiveIntensity={1.5} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0, 0.053]}>
+            <planeGeometry args={[2.64, 0.46]} />
+            <meshStandardMaterial
+              map={textures.airlockHeader}
+              emissiveMap={textures.airlockHeader}
+              emissive="#ffffff"
+              emissiveIntensity={1.15}
+              roughness={0.25}
+              metalness={0.1}
+              toneMapped={false}
+            />
+          </mesh>
+        </group>
+      </group>
 
       {/* Subtle Baseboard Protective Kickplate (Y: 0 to 0.32) */}
       <mesh
@@ -761,7 +1337,7 @@ export function CorridorEnvironment({
       ))}
 
       {/* Recessed Acoustic Baffle Slats */}
-      {[-3.9, -0.7, 2.4].map((bz) => (
+      {[-4.7, -1.6, 1.7].map((bz) => (
         <group key={bz} position={[0, height - 0.035, bz]}>
           {[-2.4, -2.1, -1.8, 1.8, 2.1, 2.4].map((sx) => (
             <mesh key={sx} position={[sx, 0, 0]}>

@@ -65,6 +65,22 @@ const SpaceInvadersModule = dynamic(
   }
 );
 
+const BrickBreakerModule = dynamic(
+  () => import("@/games/modules/brick-breaker/BrickBreakerGame"),
+  {
+    ssr: false,
+    loading: () => <GameLoadingScreen label="Brick Breaker" />,
+  }
+);
+
+const LudoModule = dynamic(
+  () => import("@/games/modules/ludo/LudoGame"),
+  {
+    ssr: false,
+    loading: () => <GameLoadingScreen label="Ludo" />,
+  }
+);
+
 interface GameLoaderProps {
   game: GameMetadata;
   isFullscreen: boolean;
@@ -125,6 +141,22 @@ export function GameLoader({
     if (game.id === "space-invaders") {
       return (
         <SpaceInvadersModule
+          isFullscreen={isFullscreen}
+          onSessionComplete={onSessionComplete}
+        />
+      );
+    }
+    if (game.id === "brick-breaker") {
+      return (
+        <BrickBreakerModule
+          isFullscreen={isFullscreen}
+          onSessionComplete={onSessionComplete}
+        />
+      );
+    }
+    if (game.id === "ludo") {
+      return (
+        <LudoModule
           isFullscreen={isFullscreen}
           onSessionComplete={onSessionComplete}
         />

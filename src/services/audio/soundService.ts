@@ -538,6 +538,119 @@ class RetroSoundService {
     });
   }
 
+  playPaddleHit(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 220,
+      freqEnd: 340,
+      startTime: now,
+      duration: 0.065,
+      gainPeak: 0.075,
+    });
+  }
+
+  playBrickHit(comboStep = 0): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const clampedCombo = Math.min(12, Math.max(0, comboStep));
+    const baseFreq = 460 * Math.pow(1.06, clampedCombo);
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: baseFreq,
+      freqEnd: baseFreq * 1.18,
+      startTime: now,
+      duration: 0.075,
+      gainPeak: 0.065,
+    });
+  }
+
+  playBrickExplode(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "sawtooth",
+      freqStart: 240,
+      freqEnd: 52,
+      startTime: now,
+      duration: 0.22,
+      gainPeak: 0.09,
+    });
+    this.scheduleTone(ctx, {
+      type: "square",
+      freqStart: 150,
+      freqEnd: 42,
+      startTime: now + 0.02,
+      duration: 0.18,
+      gainPeak: 0.055,
+    });
+  }
+
+  playDiceRoll(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const ticks = [0, 0.05, 0.105, 0.165, 0.23];
+    ticks.forEach((offset, idx) => {
+      const freq = 520 + (idx % 3) * 140;
+      this.scheduleTone(ctx, {
+        type: "triangle",
+        freqStart: freq,
+        freqEnd: freq * 0.72,
+        startTime: now + offset,
+        duration: 0.032,
+        gainPeak: 0.05,
+      });
+    });
+  }
+
+  playTokenHop(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this.scheduleTone(ctx, {
+      type: "sine",
+      freqStart: 560,
+      freqEnd: 740,
+      startTime: now,
+      duration: 0.045,
+      gainPeak: 0.055,
+    });
+  }
+
+  playCapture(): void {
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Dramatic descending zap + victory accent
+    this.scheduleTone(ctx, {
+      type: "sawtooth",
+      freqStart: 640,
+      freqEnd: 130,
+      startTime: now,
+      duration: 0.16,
+      gainPeak: 0.075,
+    });
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 660,
+      startTime: now + 0.14,
+      duration: 0.08,
+      gainPeak: 0.075,
+    });
+    this.scheduleTone(ctx, {
+      type: "triangle",
+      freqStart: 987.77,
+      startTime: now + 0.21,
+      duration: 0.16,
+      gainPeak: 0.085,
+    });
+  }
+
   dispose(): void {
     if (this.ctx) {
       this.ctx.close().catch(() => { });
